@@ -1,6 +1,6 @@
 # GOG Replay
 
-Run `python3 -B server.py` from this directory using Python 3.10 or newer. On Windows use `py -B server.py`. Open http://127.0.0.1:8769 and leave the terminal running. Stop with Ctrl+C. An optional port number can follow server.py.
+Use it at https://gog.carino.systems, or run your own copy: `python3 -B server.py` from this directory using Python 3.10 or newer. On Windows use `py -B server.py`. Open http://127.0.0.1:8769 and leave the terminal running. Stop with Ctrl+C. An optional port number can follow server.py.
 
 Enter up to five public GOG usernames or profile URLs. Select a player to view their replay. Shared games are matched by GOG ID among games with recorded time. Different editions can yield different matches. The samples use fictional statistics.
 
@@ -16,7 +16,7 @@ Games are grouped by their most recent reported session in UTC. Hours include li
 
 Choose Covers or Screenshots to change the featured tiles. Click a tile for its artwork and game details. Export replay exports the selected player, period and artwork as PNG, JPG or WebP. Image sources links to original GOG files. If no cover is available the app tries a screenshot or background. The original dusk landscape is the final fallback.
 
-The local server logs request paths to its terminal, reuses library results for three minutes, caches achievement details in 15-minute intervals and retains limited artwork in memory. No API key or sign-in is required. Space Grotesk is bundled under OFL.txt.
+The server logs request paths without their queries, so no usernames, reuses library results for three minutes, caches achievement details in 15-minute intervals and retains limited artwork in memory. No API key or sign-in is required. Space Grotesk is bundled under OFL.txt.
 
 ## Replay chapters
 
@@ -59,3 +59,16 @@ In Universe, open Export Universe and choose Entire library under Include. This 
 Choose MP4, GIF or WebM in Export Universe or Export replay to make one continuous silent library tour. Select Entire library and set the time per game. Long libraries can take several minutes to render. MP4 is recommended for long tours since GIF files can become very large. The browser sends up to 48 frames at a time to a single local FFmpeg process. Keep the tab open while rendering. Cancel render stops the job. Abandoned encoding sessions expire after two minutes of inactivity.
 
 Under Animation artwork, choose multiple JPG, PNG or WebP images or a folder. Name files by game title or numeric GOG ID, for example 2125022825.png. Use IDs for ambiguous titles. Matches are shared across animation exports until cleared or the tab reloads. The batch importer fits images to 960 pixels on the longest edge or 480 for batches over 40 files. The individual picker supports up to 1200 pixels. Games without a match use original scenery. The first 19 games use GOG-derived colors where available and later games use cached colors or a title-based palette.
+
+## Hosting a copy
+
+The page cannot run on a static host such as GitHub Pages: GOG's profiles and API do not answer other websites, so every profile, image and catalog request goes through `server.py`. The GitHub Pages copy sends visitors to https://gog.carino.systems.
+
+The `Containerfile` builds the server with FFmpeg (Debian's, which includes libx264):
+
+```bash
+podman build -t localhost/gog-replay .
+podman run -d -p 127.0.0.1:8114:8769 -e GOG_REPLAY_ORIGIN=https://gog.example.org --read-only --tmpfs /tmp localhost/gog-replay
+```
+
+Put a web server with HTTPS in front of it that passes the `Host` header unchanged. `GOG_REPLAY_ORIGIN` is the public address: exports are accepted from that page as well as from `127.0.0.1` and `localhost`. The server sends at most eight requests to GOG at once for all visitors together (`GOG_REPLAY_GOG_CONNECTIONS`), so add per-address limits in the web server too: one profile can mean over a hundred GOG requests. `GOG_REPLAY_BIND` and `GOG_REPLAY_PORT` choose where it listens, and `/health` answers `ok`. Exports can upload up to 160 MB and take two minutes, so allow that on `/encode`.

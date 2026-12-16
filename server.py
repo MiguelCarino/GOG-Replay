@@ -1,16 +1,33 @@
-"""Run with python3 server.py. Standard library only."""
+"""Run with python3 server.py. Standard library only.
+
+Settings for a hosted copy (all optional; the defaults are the local app at http://127.0.0.1:8769):
+  GOG_REPLAY_BIND    address to listen on (default 127.0.0.1)
+  GOG_REPLAY_PORT    port (default 8769; a port number after server.py wins)
+  GOG_REPLAY_ORIGIN  the public address, e.g. https://gog.example.org: exports are accepted from it too
+  GOG_REPLAY_GOG_CONNECTIONS  most requests to GOG at once, for every visitor together (default 8)
+"""
 from encoder import encode
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.request import urlopen
+from urllib.request import urlopen, Request
+from contextlib import contextmanager
 from urllib.error import HTTPError
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from concurrent.futures import ThreadPoolExecutor
-import json, re, sys, time, mimetypes
+import json, os, re, signal, sys, time, mimetypes, threading
 
 root = Path(__file__).resolve().parent
 pool = ThreadPoolExecutor(max_workers=4)
 cache = {}
+# One cap on GOG requests for the whole server: a single /unlocks call can read 100 pages, and many visitors at
+# once must not get this address rate-limited or blocked by GOG
+gog_slots = threading.BoundedSemaphore(max(1,int(os.environ.get('GOG_REPLAY_GOG_CONNECTIONS') or 8)))
+agent = 'GOG-Replay/1.0 (+'+(os.environ.get('GOG_REPLAY_ORIGIN') or 'https://github.com/MiguelCarino/GOG-Replay')+')'
+
+@contextmanager
+def gog_open(url, timeout):
+    with gog_slots, urlopen(Request(url,headers={'User-Agent':agent}),timeout=timeout) as response:
+        yield response
 
 def username(value):
     match = re.fullmatch(r'(?:(?:https?://)?(?:www\.)?gog\.com/u/)?([\w.-]{1,64})(?:/games)?/?(?:[?#].*)?', value.strip(), re.I|re.ASCII)
@@ -20,14 +37,14 @@ def username(value):
 
 def page(name, n):
     url = f'https://www.gog.com/u/{name}/games/stats?page={n}&sort=total_playtime'
-    with urlopen(url, timeout=15) as response:
+    with gog_open(url, timeout=15) as response:
         result = json.load(response)
     if not isinstance(result,dict) or result.get('page') != n:
         raise ValueError('GOG did not return the requested page. Check your profile and try again.')
     return result
 
 def profile_field(name,field,suffix=''):
-    with urlopen(f'https://www.gog.com/u/{name}{suffix}',timeout=10) as response:
+    with gog_open(f'https://www.gog.com/u/{name}{suffix}',timeout=10) as response:
         html = response.read(8_000_000).decode('utf-8')
     start = re.search(r'window\.profilesData\.'+field+r'\s*=\s*',html)
     if not start:
@@ -105,7 +122,7 @@ def library(name):
 def artwork(game_id,cover,scene):
     image = 'https://images.gog-statics.com/'+cover if cover and not scene else ''
     if not image:
-        with urlopen('https://api.gog.com/products/'+game_id+'?expand=screenshots',timeout=7) as response:
+        with gog_open('https://api.gog.com/products/'+game_id+'?expand=screenshots',timeout=7) as response:
             product = json.load(response)
         shots = product.get('screenshots') or []
         if shots:
@@ -113,7 +130,7 @@ def artwork(game_id,cover,scene):
         image = image or product['images']['background']
     if not re.fullmatch(r'(?:https:)?//images(?:-[0-9]+)?[.]gog-statics[.]com/[a-zA-Z0-9_-]+[.](jpg|png|webp)', image):
         raise ValueError('Missing artwork')
-    with urlopen(image if image.startswith('https:') else 'https:'+image,timeout=8) as response:
+    with gog_open(image if image.startswith('https:') else 'https:'+image,timeout=8) as response:
         mime = response.headers.get_content_type()
         if mime not in ('image/jpeg','image/png','image/webp'):
             raise ValueError('Invalid image type')
@@ -123,7 +140,7 @@ catalog_pool = ThreadPoolExecutor(max_workers=4)
 
 @lru_cache(maxsize=2000)
 def catalog(game_id):
-    with urlopen('https://api.gog.com/v2/games/'+game_id,timeout=7) as response:
+    with gog_open('https://api.gog.com/v2/games/'+game_id,timeout=7) as response:
         data = json.load(response)
     info = data['_embedded']
     source = data['_links'].get('boxArtImage',{}).get('href','')
@@ -142,11 +159,16 @@ def metadata(game_id):
 
 class Handler(BaseHTTPRequestHandler):
     do_POST = encode
+    def log_message(self, format, *args):
+        # The path only: queries hold GOG usernames, and a hosted copy must not keep them in its logs
+        sys.stderr.write('%s %s\n' % (self.command, urlsplit(self.path).path))
     def do_GET(self):
         url = urlsplit(self.path)
         path = url.path[1:] or 'index.html'
         code = 200
-        if path=='art':
+        if path=='health':
+            body, mime = b'ok', 'text/plain'
+        elif path=='art':
             try:
                 game_id = parse_qs(url.query).get('id',[''])[0]
                 if not re.fullmatch(r'[0-9]{1,16}', game_id):
@@ -192,6 +214,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 if __name__=='__main__':
-    port = int(sys.argv[1]) if len(sys.argv)>1 else 8769
-    print(f'Open http://127.0.0.1:{port}',flush=True)
-    ThreadingHTTPServer(('127.0.0.1',port),Handler).serve_forever()
+    port = int(sys.argv[1] if len(sys.argv)>1 else os.environ.get('GOG_REPLAY_PORT') or 8769)
+    bind = os.environ.get('GOG_REPLAY_BIND') or '127.0.0.1'
+    print(f'Open {os.environ.get("GOG_REPLAY_ORIGIN") or f"http://127.0.0.1:{port}"}',flush=True)
+    # Stop at once on SIGTERM too (podman stop, systemctl stop), not only Ctrl+C
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    ThreadingHTTPServer.daemon_threads = True
+    ThreadingHTTPServer((bind,port),Handler).serve_forever()

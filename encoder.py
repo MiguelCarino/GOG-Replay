@@ -1,6 +1,7 @@
-"""Local-only silent encoding. Stream JPEG batches to one FFmpeg process per render."""
+"""Silent encoding, for the local app (or a hosted copy's own page, GOG_REPLAY_ORIGIN). Stream JPEG batches to one FFmpeg process per render."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import os
 import secrets
 import shutil
 import subprocess
@@ -56,12 +57,18 @@ class Render:
         timer.start()
 
 
+# A hosted copy's public address (GOG_REPLAY_ORIGIN, e.g. https://gog.example.org): exports come from its own page
+public = os.environ.get('GOG_REPLAY_ORIGIN','').rstrip('/')
+
+
 def encode(handler):
     url = urlsplit(handler.path)
     port = handler.server.server_port
     host = handler.headers.get('Host','')
-    if (url.path != '/encode' or host not in (f'127.0.0.1:{port}',f'localhost:{port}')
-            or handler.headers.get('Origin') != 'http://'+host):
+    origin = handler.headers.get('Origin')
+    local = host in (f'127.0.0.1:{port}',f'localhost:{port}') and origin == 'http://'+host
+    hosted = bool(public) and host == urlsplit(public).netloc and origin == public
+    if url.path != '/encode' or not (local or hosted):
         return handler.send_error(403)
     args = parse_qs(url.query)
     kind = args.get('type',[''])[0]
