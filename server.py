@@ -1,0 +1,197 @@
+"""Run with python3 server.py. Standard library only."""
+from encoder import encode
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.request import urlopen
+from urllib.error import HTTPError
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+from concurrent.futures import ThreadPoolExecutor
+import json, re, sys, time, mimetypes
+
+root = Path(__file__).resolve().parent
+pool = ThreadPoolExecutor(max_workers=4)
+cache = {}
+
+def username(value):
+    match = re.fullmatch(r'(?:(?:https?://)?(?:www\.)?gog\.com/u/)?([\w.-]{1,64})(?:/games)?/?(?:[?#].*)?', value.strip(), re.I|re.ASCII)
+    if not match or match[1] in ('.','..'):
+        raise ValueError('Enter a username or a link like gog.com/u/YourName.')
+    return match[1]
+
+def page(name, n):
+    url = f'https://www.gog.com/u/{name}/games/stats?page={n}&sort=total_playtime'
+    with urlopen(url, timeout=15) as response:
+        result = json.load(response)
+    if not isinstance(result,dict) or result.get('page') != n:
+        raise ValueError('GOG did not return the requested page. Check your profile and try again.')
+    return result
+
+def profile_field(name,field,suffix=''):
+    with urlopen(f'https://www.gog.com/u/{name}{suffix}',timeout=10) as response:
+        html = response.read(8_000_000).decode('utf-8')
+    start = re.search(r'window\.profilesData\.'+field+r'\s*=\s*',html)
+    if not start:
+        raise ValueError('No profile data')
+    return json.JSONDecoder().raw_decode(html,start.end())[0]
+
+def achievement_total(name):
+    try:
+        value = profile_field(name,'profileUser')['stats']['achievements']
+        return int(value) if str(value).isdigit() else None
+    except (OSError,ValueError,KeyError,TypeError):
+        return None
+
+from datetime import datetime, timezone
+from collections import Counter
+from functools import lru_cache
+detail_pool = ThreadPoolExecutor(max_workers=3)
+
+@lru_cache(maxsize=1024)
+def unlocks(name,game_id,period):
+    rows = profile_field(name,'achievements','/game/'+game_id)
+    dates, events = [], []
+    for row in rows:
+        stats = next(iter((row.get('stats') or {}).values()),{})
+        if stats.get('isUnlocked'):
+            stamp = stats.get('unlockDate')
+            dates.append(datetime.fromtimestamp(int(stamp),timezone.utc).date().isoformat() if stamp else '')
+            a = row.get('achievement',{})
+            image = a.get('imageUrlUnlocked') or ''
+            events.append(dict(title=a.get('name') or 'Hidden achievement',description=a.get('description') or '',
+                               time=int(stamp or 0),rarity=a.get('rarity'),level=a.get('rarityLevelSlug'),
+                               icon=image if image.startswith(('https://images.gog.com/','https://images.gog-statics.com/')) else ''))
+    return dict(count=len(dates),available=len(rows),dates=dates,events=events)
+
+def breakdown(name):
+    data = library(name)
+    def read(game):
+        try:
+            return game['id'],unlocks(name,game['id'],int(time.time()//900))
+        except (OSError,KeyError,ValueError,TypeError,AttributeError,OverflowError):
+            return game['id'],None
+    candidates = [g for g in data['games'] if g.get('progress')]
+    results = dict(detail_pool.map(read,candidates[:100]))
+    dates = [date for detail in results.values() if detail for date in detail['dates'] if date]
+    by_year = Counter(date[:4] for date in dates)
+    return dict(details=results,years=by_year,verified=len(dates),complete=len(dates)==data['achievements'])
+
+
+def library(name):
+    stamp, cached = cache.get(name,(0,None))
+    if cached is not None and time.monotonic()-stamp<180:
+        return cached
+    total_future = pool.submit(achievement_total,name)
+    first = page(name,1)
+    games = {}
+    pages = pool.map(lambda n: page(name,n),range(2, first['pages']+1))
+    from itertools import chain
+    for batch in chain([first],pages):
+        for item in batch['_embedded']['items']:
+            game = item['game']
+            stats = next(iter((item.get('stats') or {}).values()),{})
+            image = game.get('image') or ''
+            games[str(game['id'])] = dict(id=str(game['id']), title=game['title'], minutes=stats.get('playtime'),
+                last=(stats.get('lastSession') or '')[:10], progress=stats.get('achievementsPercentage'),
+                art=image if image.startswith('https://images.gog-statics.com/') else '')
+    if not games:
+        raise ValueError('No public games found. Check the Games privacy setting on GOG.')
+    result = dict(achievements=total_future.result(),games=list(games.values()), total=first['total'])
+    if len(cache)>=30:
+        cache.pop(next(iter(cache)))
+    cache[name] = time.monotonic(), result
+    return result
+
+@lru_cache(maxsize=32)
+def artwork(game_id,cover,scene):
+    image = 'https://images.gog-statics.com/'+cover if cover and not scene else ''
+    if not image:
+        with urlopen('https://api.gog.com/products/'+game_id+'?expand=screenshots',timeout=7) as response:
+            product = json.load(response)
+        shots = product.get('screenshots') or []
+        if shots:
+            image = next((x['image_url'] for x in shots[0]['formatted_images'] if x['formatter_name']=='ggvgl'),'')
+        image = image or product['images']['background']
+    if not re.fullmatch(r'(?:https:)?//images(?:-[0-9]+)?[.]gog-statics[.]com/[a-zA-Z0-9_-]+[.](jpg|png|webp)', image):
+        raise ValueError('Missing artwork')
+    with urlopen(image if image.startswith('https:') else 'https:'+image,timeout=8) as response:
+        mime = response.headers.get_content_type()
+        if mime not in ('image/jpeg','image/png','image/webp'):
+            raise ValueError('Invalid image type')
+        return response.read(6000000), mime, image if image.startswith('https:') else 'https:'+image
+
+catalog_pool = ThreadPoolExecutor(max_workers=4)
+
+@lru_cache(maxsize=2000)
+def catalog(game_id):
+    with urlopen('https://api.gog.com/v2/games/'+game_id,timeout=7) as response:
+        data = json.load(response)
+    info = data['_embedded']
+    source = data['_links'].get('boxArtImage',{}).get('href','')
+    return dict(genre=next((t['name'] for t in info['tags'] if t['level']==1),None),
+                tags=[t['name'] for t in info['tags']],
+                release=(info['product'].get('globalReleaseDate') or '')[:10],
+                studio=', '.join(t['name'] for t in info.get('developers',[])),
+                modes=[t['name'] for t in info.get('features',[]) if re.search('player|co-op|multiplayer',t['name'],re.I)],
+                cover=source if source.startswith('https://images.gog-statics.com/') else '')
+
+def metadata(game_id):
+    try:
+        return game_id,catalog(game_id)
+    except (OSError,KeyError,ValueError,TypeError,AttributeError):
+        return game_id,{}
+
+class Handler(BaseHTTPRequestHandler):
+    do_POST = encode
+    def do_GET(self):
+        url = urlsplit(self.path)
+        path = url.path[1:] or 'index.html'
+        code = 200
+        if path=='art':
+            try:
+                game_id = parse_qs(url.query).get('id',[''])[0]
+                if not re.fullmatch(r'[0-9]{1,16}', game_id):
+                    return self.send_error(400)
+                query = parse_qs(url.query)
+                cover = query.get('cover',[''])[0]
+                if not re.fullmatch(r'[a-f0-9]{32,64}[.](?:jpg|png|webp)',cover):
+                    cover = ''
+                body,mime,source = artwork(game_id,cover,query.get('scene')==['1'])
+            except (OSError,KeyError,TypeError,ValueError):
+                return self.send_error(404)
+        elif path=='catalog':
+            ids = parse_qs(url.query).get('ids',[''])[0].split(',')
+            if len(ids)>50 or not all(re.fullmatch('[0-9]{1,16}',i) for i in ids):
+                return self.send_error(400)
+            body,mime=json.dumps(dict(catalog_pool.map(metadata,ids))).encode(),'application/json'
+        elif path in ('api','unlocks'):
+            try:
+                query = parse_qs(url.query)
+                user = query.get('user',[''])[0]
+                name = username(user)
+                data = breakdown(name) if path=='unlocks' else dict(name=name,platform='GOG',uid=name.lower(),**library(name))
+            except HTTPError as e:
+                code = e.code
+                data = dict(error={403:'This library is private. Set Games to public on GOG.',404:'Profile not found. Check the username.',429:'GOG is busy. Please wait and try again.'}.get(code,'GOG could not load this profile. Try again later.'))
+            except (OSError,KeyError,TypeError,AttributeError,json.JSONDecodeError):
+                code, data = 502, dict(error='Could not read GOG’s public stats. Check your connection and try again.')
+            except ValueError as e:
+                code, data = 400, dict(error=str(e))
+            body, mime = json.dumps(data).encode(), 'application/json'
+        elif path in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','dusk.png','space.ttf','style.css','OFL.txt'):
+            body, mime = (root/path).read_bytes(), mimetypes.guess_type(path)[0]
+        else:
+            return self.send_error(404)
+        self.send_response(code)
+        if path=='art':
+            self.send_header('Content-Location', source)
+        self.send_header('Content-Type',mime)
+        self.send_header('Content-Length',str(len(body)))
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Cache-Control','no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+if __name__=='__main__':
+    port = int(sys.argv[1]) if len(sys.argv)>1 else 8769
+    print(f'Open http://127.0.0.1:{port}',flush=True)
+    ThreadingHTTPServer(('127.0.0.1',port),Handler).serve_forever()

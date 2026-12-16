@@ -1,0 +1,61 @@
+# GOG Replay
+
+Run `python3 -B server.py` from this directory using Python 3.10 or newer. On Windows use `py -B server.py`. Open http://127.0.0.1:8769 and leave the terminal running. Stop with Ctrl+C. An optional port number can follow server.py.
+
+Enter up to five public GOG usernames or profile URLs. Select a player to view their replay. Shared games are matched by GOG ID among games with recorded time. Different editions can yield different matches. The samples use fictional statistics.
+
+## Achievements
+
+The all-time total comes directly from GOG's public profile. The games at 100% are a separate count. If the profile total is unavailable the app labels its fallback as games with unlocks. The yearly total and highlights use individual public unlock timestamps in UTC, even when a game was played again later.
+
+The server checks up to 100 games reporting positive achievement progress per profile with three concurrent requests. It compares the number of dated unlocks with the public profile total. If the numbers differ or the profile total is missing, the year view marks the breakdown as partial and shows a lower bound or a dash. The all-time total remains independent of that limit. Per-game percentages are lifetime progress.
+
+## Hours and images
+
+Games are grouped by their most recent reported session in UTC. Hours include lifetime minutes for those games. Earlier years can lose games as they are replayed. The month chart counts latest sessions only. A coverage warning appears when GOG lists more titles than it returns.
+
+Choose Covers or Screenshots to change the featured tiles. Click a tile for its artwork and game details. Export replay exports the selected player, period and artwork as PNG, JPG or WebP. Image sources links to original GOG files. If no cover is available the app tries a screenshot or background. The original dusk landscape is the final fallback.
+
+The local server logs request paths to its terminal, reuses library results for three minutes, caches achievement details in 15-minute intervals and retains limited artwork in memory. No API key or sign-in is required. Space Grotesk is bundled under OFL.txt.
+
+## Replay chapters
+
+Activity shows UTC unlock days and a clock with local and UTC options. These are achievement times, not play sessions. Timeline uses exact unlock timestamps. Trophies can be sorted and searched. GOG supplies rarity percentages, icons and descriptions.
+
+Gaming DNA reads primary genres, release dates, developers and modes from GOG for up to 50 top games. The personality is an informal estimate. A top-three share of at least 70% yields the loyalist, otherwise six or more primary genres yields the explorer, and other classified libraries yield the specialist. Universe and Library share the selected period, search, activity, genre, decade and sort order. The first game on each page sits in the center of the Universe. Select any orbiting game to see its release date, studio and stats. A colored arc indicates achievement progress. Use the arrows to browse beyond the first 19 games. Shuffle backlog chooses a matching title with no visible activity.
+
+Catalog details load in batches of 12 when browsing. The Playtime breakdown reads dates for visible rows. Dates use the calendar day of the global release supplied by GOG. Games with missing dates are marked Undated and appear last in both release sorts. Missing stats do not establish that a game has never been played.
+
+Head to head compares playtime or achievement progress for all tracked games, titles shared by two or more players, or games everyone played. Export comparison uses the same filter and metric. Games are ordered by player count and then total time. The opening and closing totals cover the full period. Open the comparison details for shared playtime, awards, a radar using the first eight genres across each player's top 20 games, and shared multiplayer ideas from checked catalog tags. Compatibility uses the intersection divided by the union of tracked GOG IDs. Tags do not guarantee that online services still operate.
+
+History is disabled by default. Start tracking separately for each real profile to save a daily snapshot on visits in this browser's local storage. Use the same address and port for later visits. Only positive minute changes for titles visible at both ends count toward time gained. This does not recreate activity between visits. Pause or delete snapshots under History.
+
+Export replay offers six themes and six layouts. Yearbook includes dated achievements and milestones. Use the download link or save the displayed preview from its context menu. The sample data is fictional. For large or private libraries some details can be unavailable. Artwork, game data and public achievement records come from GOG. The server uses Python's standard library and can be stopped with Ctrl+C.
+
+## Poster designer
+
+Choose Export replay, then pick Original, Comic Clash, Vinyl Club, Travel Journal or Neon Horizon. Each supports six formats and six palettes. Galaxy uses each design's signature colors. Hide username removes the profile name from the poster and its download filename. The comparison export uses numbered players when Hide username is selected. The switch resets on reload. The underlying dashboard, game selections and statistics remain visible.
+
+If a profile or Games list is private, the form identifies the affected entries and links to https://www.gog.com/en/account/settings/privacy in a new tab. After updating visibility, submit the same form again.
+
+## Exporting stills and silent clips
+
+Select 1–12 featured games in the report or export dialog. Period and game count are synchronized. The headline totals cover the selected period's full data. If fewer games are available, the export uses the available titles. Library-only entries have no reported time. Still images are encoded by the browser as PNG, JPG or WebP.
+
+Choose MP4, WebM or GIF in either export dialog. Select a design and open Animation artwork to add your own JPG, PNG or WebP per game. Artwork is center-cropped and kept only in this tab until removed or reloaded. Without custom artwork the app samples the selected GOG cover or screenshot at 12 × 12 pixels and uses its dominant hue in an original scene. Unavailable or neutral artwork falls back to a title-based palette. Full GOG images appear in still posters and on the dashboard. Dashboard transitions respect reduced motion, and hidden tabs pause animation previews. Choose Render and then Download. Changing a setting discards the previous render. Replay clips run six seconds plus the selected time per game. H.264 MP4 and VP9 WebM use 24 fps. GIF loops at 10 fps and half resolution. None has an audio track.
+
+Animation encoding needs FFmpeg with libx264, libvpx-vp9 and GIF support on the server's PATH. The browser sends temporary JPEG frames only to this local server, which encodes them, returns the output and removes the temporary file. Use http://127.0.0.1:8769 or http://localhost:8769. No FFmpeg installation is needed for stills.
+
+## Universe exports and keyboard navigation
+
+Open Universe, filter or sort the library, and select a game. Export Universe freezes the visible page of up to 19 games with that game highlighted. The image includes the current page number, period, matched game count, achievement rings and selected game details. PNG, JPG and WebP stills use GOG artwork when available. Silent MP4, GIF and WebM tours move the spotlight to each game in turn. Each game gets 2, 3 or 5 seconds. The side panel shows the title, release date, playtime, achievement percentage and last recorded session where available. Hide username and the palette apply to both.
+
+Use Left and Right to switch chapters and Down to enter the content. In the Universe, arrows select neighboring planets and Enter opens the selected game. Escape returns from the grid to the chapter bar. Shift + Left or Right changes Universe and Library pages. Arrow keys keep their usual behavior in fields and menus. Use Tab and Shift + Tab to reach any control. Player comparison can be collapsed above the chapter bar.
+
+## Whole-library exports
+
+In Universe, open Export Universe and choose Entire library under Include. This uses all games returned by GOG in descending playtime order, including games without recorded activity, regardless of dashboard filters. For PNG, JPG or WebP the ZIP contains one map per 19 games and a UTF-8 Library.csv with one row per title. Missing fields are blank. The preview shows the first map. The standard Current page option keeps the dashboard filters and highlights the selected game.
+
+Choose MP4, GIF or WebM in Export Universe or Export replay to make one continuous silent library tour. Select Entire library and set the time per game. Long libraries can take several minutes to render. MP4 is recommended for long tours since GIF files can become very large. The browser sends up to 48 frames at a time to a single local FFmpeg process. Keep the tab open while rendering. Cancel render stops the job. Abandoned encoding sessions expire after two minutes of inactivity.
+
+Under Animation artwork, choose multiple JPG, PNG or WebP images or a folder. Name files by game title or numeric GOG ID, for example 2125022825.png. Use IDs for ambiguous titles. Matches are shared across animation exports until cleared or the tab reloads. The batch importer fits images to 960 pixels on the longest edge or 480 for batches over 40 files. The individual picker supports up to 1200 pixels. Games without a match use original scenery. The first 19 games use GOG-derived colors where available and later games use cached colors or a title-based palette.
