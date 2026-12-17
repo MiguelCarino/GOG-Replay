@@ -288,3 +288,50 @@
 #seekBar{display:flex;align-items:center;gap:12px;margin-top:8px}
 #seekTime{flex:1;min-width:0;accent-color:#cf9bff;cursor:pointer}
 #timeText{font-size:13px;font-variant-numeric:tabular-nums;color:#d8c7ed}
+/* Timeline: Years at a glance and Play spans */
+.viewSwitch{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px;padding:0 clamp(14px,2.4vw,36px)}
+.viewSwitch button{padding:9px 15px;border-radius:999px;color:#dccbe9;background:#211934;border:1px solid #ffffff14}
+.viewSwitch [aria-pressed=true]{background:#cea2ff;color:#170d2d}
+.yearLadder{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding:4px 2px 12px;scrollbar-color:#835caf #1a142e}
+.yearCard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;text-align:left;background:linear-gradient(150deg,#392454,#211934);border:1px solid #4f386d;border-radius:16px;padding:16px;color:#e9ddf5;min-width:0}
+.yearCard:hover,.yearCard:focus-visible{border-color:#a57fd6}
+.yearCard[aria-pressed=true]{border-color:#cea2ff;box-shadow:0 0 0 1px #cea2ff,0 0 30px #bc92ff33}
+.yearCard>*,.yearCard li *{text-align:left}
+#panel .yearCard h4{font:700 32px Space;color:#dfb1ff;margin:0;line-height:1}
+.yearBar[hidden]{display:none}
+.yearCard>small{color:#cdbfdc}
+.yearBar{display:block;height:6px;border-radius:3px;background:#ffffff14;overflow:hidden}
+.yearBar>span{display:block;height:100%;background:linear-gradient(90deg,#9d6bff,#ffce87)}
+.yearTop{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.yearTop li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:9px;font-size:14px;min-width:0}
+.yearTop li:only-child:not(:has(img)){display:block;color:#cdbfdc}
+.yearTop img{width:34px;height:34px;object-fit:cover;border-radius:7px}
+.yearTop img[hidden]{display:block;visibility:hidden}
+.yearTop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yearTop small{color:#dfb1ff}
+.tableScroll{overflow-x:auto}
+.yearTable{border-collapse:collapse;width:100%;font-size:14px}
+.yearTable th,.yearTable td{padding:10px 12px;border-bottom:1px solid #ffffff18;text-align:left;vertical-align:top}
+.yearTable td{color:#d7cce4;min-width:150px}
+.spanChart{margin-top:18px;display:grid;gap:4px}
+.spanAxis,.spanRow{display:grid;grid-template-columns:minmax(140px,30%) 1fr;gap:14px;align-items:center}
+.spanAxis{font-size:12px;color:#bfb0d1;padding-bottom:6px;border-bottom:1px solid #ffffff1f}
+.spanScale{position:relative;height:16px}
+.spanScale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.spanScale span:first-child{transform:none}
+.spanRow{width:100%;text-align:left;padding:7px 0;border-radius:8px;color:inherit}
+.spanRow:hover,.spanRow:focus-visible{background:#ffffff0b}
+.spanLabel{min-width:0;display:grid}
+.spanLabel strong{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spanLabel small{color:#bfb0d1}
+.spanTrack{position:relative;height:18px;border-radius:9px;background:var(--grid),#ffffff08}
+.spanBar{position:absolute;top:3px;bottom:3px;min-width:12px;border-radius:6px;background:linear-gradient(90deg,#cea2ff,#ffce87);transform:translateX(0)}
+.spanBar.dot{width:12px!important;border-radius:50%;background:#89baff;transform:translateX(-6px)}
+.spanBar.before{border-top-left-radius:0;border-bottom-left-radius:0}
+.spanBar.after{border-top-right-radius:0;border-bottom-right-radius:0}
+.spanRow:hover .spanBar,.spanRow:focus-visible .spanBar{opacity:1!important;box-shadow:0 0 14px #cea2ff80}
+@media(max-width:700px){
+ .spanAxis,.spanRow{grid-template-columns:1fr;gap:6px}
+ .spanAxis>span:first-child{display:none}
+ .yearLadder{grid-auto-columns:minmax(200px,80%)}
+}

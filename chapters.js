@@ -1,4 +1,4 @@
-let chapter='Overview'
+let chapter='Overview',timelineMode='Years',spanLimit=30
 const tabs=['Overview','Activity','Timeline','Trophies','Gaming DNA','Universe','Library','History']
 const current=()=>players[active]
 const panel=$('#panel')
@@ -53,6 +53,17 @@ function renderChapter(){
  if(chapter==='History')return historyView(p)
  if(chapter==='Library'||chapter==='Universe')return libraryView(p,chapter==='Universe')
  if(chapter==='Gaming DNA')return dnaView()
+ if(chapter==='Timeline'){
+  const modes=el('div',null,'viewSwitch')
+  modes.setAttribute('role','group');modes.setAttribute('aria-label','Timeline view')
+  for(const mode of ['Years','Play spans','Unlock story']){
+   const b=action(mode,()=>{timelineMode=mode;spanLimit=30;renderChapter();$('.viewSwitch [aria-pressed=true]')?.focus({preventScroll:true})})
+   b.setAttribute('aria-pressed',String(mode===timelineMode));modes.append(b)
+  }
+  panel.append(modes)
+  if(timelineMode==='Years')return yearsView(p)
+  if(timelineMode==='Play spans')return spansView(p)
+ }
  if(!p.unlocks)return block(panel,'Reading unlock dates…','Loading public achievement records from GOG.')
  if(!p.unlocks.complete)panel.append(el('p','Partial history · Only verified dates are shown.'))
  if(!ev.length)return block(panel,'No dated achievements in this period','Choose another period to explore your history.')
@@ -168,6 +179,140 @@ function timeline(ev){
  const log=el('div',null,'log')
  ev.forEach((e,i)=>log.append(action('#'+(i+1)+'   ·   '+day(e.time)+'   ·   '+e.title+' — '+e.game.title,()=>{move(i);hero.scrollIntoView({block:'center'})})))
  s.append(log)
+}
+// Years at a glance: each game in the year of its latest recorded session (the app's rule everywhere), with lifetime
+// hours, and the year's achievement unlocks from their UTC dates. GOG reports no playtime per year.
+function yearStats(p){
+ const by={},get=y=>by[y]||(by[y]={year:y,games:[],unlocks:0,minutes:0})
+ for(const g of p.games)if(/^\d{4}-/.test(g.last||'')){const y=get(g.last.slice(0,4));y.games.push(g);y.minutes+=g.minutes||0}
+ for(const [y,n] of Object.entries(p.unlocks?.years||{}))if(/^\d{4}$/.test(y)&&n)get(y).unlocks=n
+ for(const g of p.games)for(const e of p.unlocks?.details[g.id]?.events||[]){
+  if(!e.time)continue
+  const y=by[day(e.time).slice(0,4)];if(!y)continue
+  const u=y.unlocked||(y.unlocked=new Map());u.set(g,(u.get(g)||0)+1)
+ }
+ for(const y of Object.values(by))y.games.sort((a,b)=>(b.minutes||0)-(a.minutes||0))
+ return Object.values(by).sort((a,b)=>a.year.localeCompare(b.year))
+}
+function openYear(y){
+ $('#period').value=y
+ if($('#period').value!==y)return
+ showPlayer(active)
+ $('#chapters').scrollIntoView({block:'nearest'})
+}
+function yearsView(p){
+ const s=block(panel,'Years at a glance','Each game sits in the year of its latest recorded session, with its lifetime hours. Achievements count by unlock date in UTC. Choose a year to open its replay.')
+ const stats=yearStats(p)
+ if(!stats.length){s.append(el('p','No session or unlock dates are available for this profile.'));return}
+ if(!p.unlocks)s.append(el('p','Reading unlock dates… Achievement counts appear when they load.'))
+ else if(!p.unlocks.complete)s.append(el('p','Partial history · Achievement counts are lower bounds.'))
+ const most=(key)=>stats.reduce((a,b)=>b[key]>a[key]?b:a)
+ const hoursYear=most('minutes'),unlockYear=most('unlocks')
+ metrics(s,[[stats[0].year+'–'+stats.at(-1).year,stats.length+(stats.length===1?' year with activity':' years with activity')],
+  [hoursYear.year,'Most hours · '+fmt(hoursYear.minutes)],
+  [unlockYear.unlocks?unlockYear.year:'—',unlockYear.unlocks?'Most unlocks · '+unlockYear.unlocks:'No dated unlocks yet']])
+ const ladder=el('div',null,'yearLadder'),max=Math.max(1,...stats.map(y=>y.minutes))
+ for(const y of [...stats].reverse()){
+  const card=el('button',null,'yearCard')
+  card.setAttribute('aria-pressed',String(year===y.year))
+  card.setAttribute('aria-label',y.year+': '+y.games.length+' games last played, '+fmt(y.minutes)+', '+y.unlocks+' unlocks. Open this year.')
+  const bar=el('span',null,'yearBar'),fill=el('span');fill.style.width=Math.max(2,y.minutes/max*100)+'%';bar.append(fill)
+  const top=el('ol',null,'yearTop')
+  const unlocked=[...(y.unlocked||[])].sort((a,b)=>b[1]-a[1]).slice(0,3)
+  const rows=y.games.length?y.games.slice(0,3).map(g=>[g,g.minutes?fmt(g.minutes):'—']):unlocked.map(([g,n])=>[g,n+(n===1?' unlock':' unlocks')])
+  for(const [g,value] of rows){const li=el('li');li.append(imageNode(thumbnail(g)),el('span',g.title),el('small',value));top.append(li)}
+  const unl=y.unlocks+(y.unlocks===1?' unlock':' unlocks')
+  const summary=y.games.length?y.games.length+(y.games.length===1?' game':' games')+' last played · '+fmt(y.minutes)+' · '+unl:unl+' · none last played this year'
+  card.append(el('h4',y.year),el('small',summary),bar,top)
+  if(!y.games.length)bar.hidden=true
+  card.onclick=()=>openYear(y.year)
+  ladder.append(card)
+ }
+ s.append(ladder)
+ if(year)s.append(action('Show all years in the replay',()=>openYear('')))
+ if(players.length>1){
+  const t=block(panel,'Players by year','Each player’s most played game among those last played that year, with its lifetime hours.')
+  const years=[...new Set(players.flatMap(q=>yearStats(q).map(y=>y.year)))].sort().reverse()
+  const table=el('table',null,'yearTable'),head=el('tr')
+  head.append(el('th','Year'),...players.map(q=>el('th',$('#hideName').checked?'Player '+(players.indexOf(q)+1):q.name)))
+  table.append(head)
+  const per=players.map(q=>Object.fromEntries(yearStats(q).map(y=>[y.year,y])))
+  for(const yr of years){
+   const row=el('tr'),th=el('th');th.append(action(yr,()=>openYear(yr),'gameLink'));row.append(th)
+   per.forEach(m=>{const g=m[yr]?.games[0];row.append(el('td',g?g.title+' · '+(g.minutes?fmt(g.minutes):'—'):'—'))})
+   table.append(row)
+  }
+  const wrap=el('div',null,'tableScroll');wrap.append(table);t.append(wrap)
+ }
+}
+// Play spans: from a game's first achievement unlock to its latest recorded session (or latest unlock, if later).
+// The first unlock is the earliest date GOG makes public for a game; play may have started before it.
+const dayStart=d=>Date.parse(d+'T00:00:00Z')/1000
+function playSpans(p){
+ return p.games.map(g=>{
+  const times=(p.unlocks?.details[g.id]?.events||[]).map(e=>e.time).filter(Boolean)
+  const last=/^\d{4}-\d{2}-\d{2}$/.test(g.last||'')?dayStart(g.last):0
+  const end=Math.max(last,...times,0)
+  if(!end)return null
+  const start=times.length?Math.min(...times,end):end
+  return {game:g,start,end,unlocks:times.length}
+ }).filter(Boolean)
+}
+function spanLength(seconds){
+ const days=Math.round(seconds/86400)
+ if(days<1)return 'One day'
+ if(days<60)return days+(days===1?' day':' days')
+ if(days<730)return Math.round(days/30.44)+' months'
+ return (days/365.25).toLocaleString('en-US',{maximumFractionDigits:1})+' years'
+}
+function spansView(p){
+ const s=block(panel,'Play spans','Bars run from a game’s first achievement unlock to its latest recorded session (UTC). Play may have started before the first unlock. Games without dated achievements are a dot on their latest session. Hours are lifetime.')
+ if(!p.unlocks)s.append(el('p','Reading unlock dates… Until they load, games appear as dots on their latest session.'))
+ else if(!p.unlocks.complete)s.append(el('p','Partial history · Some bars can start later than the game did.'))
+ let all=playSpans(p)
+ const from=year?dayStart(year+'-01-01'):0,to=year?dayStart((+year+1)+'-01-01'):0
+ if(year)all=all.filter(x=>x.end>=from&&x.start<to)
+ if(!all.length){s.append(el('p',year?'No dated games in '+year+'. Choose another period.':'No session or unlock dates are available for this profile.'));return}
+ const companion=all.filter(x=>x.unlocks).reduce((a,b)=>!a||b.end-b.start>a.end-a.start?b:a,null)
+ const points=all.flatMap(x=>[[year?Math.max(x.start,from):x.start,1],[year?Math.min(x.end+86400,to):x.end+86400,-1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])
+ let open=0,busiest=0,when=0
+ for(const [t,d] of points){open+=d;if(open>busiest){busiest=open;when=t}}
+ metrics(s,[[all.length,year?'Games active in '+year:'Games with dates'],
+  [companion?spanLength(companion.end-companion.start):'—',companion?'Longest span · '+companion.game.title:'No dated unlocks yet'],
+  [busiest,'Most at once · '+new Date(when*1000).toLocaleString('en-GB',{timeZone:'UTC',month:'short',year:'numeric'})]])
+ const shown=[...all].sort((a,b)=>(b.game.minutes||0)-(a.game.minutes||0)).slice(0,spanLimit).sort((a,b)=>a.start-b.start||a.end-b.end)
+ const lo=year?from:dayStart(new Date(Math.min(...shown.map(x=>x.start))*1000).toISOString().slice(0,4)+'-01-01')
+ const hi=year?to:dayStart((+new Date(Math.max(...shown.map(x=>x.end))*1000).toISOString().slice(0,4)+1)+'-01-01')
+ const at=t=>Math.min(100,Math.max(0,(t-lo)/(hi-lo)*100))
+ const ticks=[]
+ if(year)for(let m=0;m<12;m++)ticks.push([dayStart(year+'-'+String(m+1).padStart(2,'0')+'-01'),labels[m]])
+ else{
+  const first=+new Date(lo*1000).toISOString().slice(0,4),last=+new Date(hi*1000).toISOString().slice(0,4),step=last-first>14?5:last-first>7?2:1
+  for(let y=first;y<last;y++)ticks.push([dayStart(y+'-01-01'),(y-first)%step?'':String(y)])
+ }
+ const chart=el('div',null,'spanChart')
+ chart.style.setProperty('--grid',ticks.slice(1).map(([t])=>'linear-gradient(90deg,transparent calc('+at(t)+'% - .5px),#ffffff17 calc('+at(t)+'% - .5px),#ffffff17 calc('+at(t)+'% + .5px),transparent calc('+at(t)+'% + .5px))').join(',')||'none')
+ const axis=el('div',null,'spanAxis'),scale=el('div',null,'spanScale')
+ for(const [t,label] of ticks)if(label){const tick=el('span',label);tick.style.left=at(t)+'%';scale.append(tick)}
+ axis.append(el('span','Game · lifetime hours'),scale);chart.append(axis)
+ const peak=Math.max(1,...shown.map(x=>x.game.minutes||0))
+ for(const x of shown){
+  const g=x.game,row=el('button',null,'spanRow'),label=el('span',null,'spanLabel'),track=el('span',null,'spanTrack'),bar=el('span',null,'spanBar')
+  label.append(el('strong',g.title),el('small',(g.minutes?fmt(g.minutes):'No recorded time')+(x.unlocks?' · '+spanLength(x.end-x.start):' · latest session only')))
+  const a=at(x.start),b=at(x.end+86400)
+  bar.style.left=a+'%';bar.style.width=Math.max(0,b-a)+'%'
+  bar.style.opacity=.45+.55*Math.sqrt((g.minutes||0)/peak)
+  if(!x.unlocks)bar.classList.add('dot')
+  if(year&&x.start<from)bar.classList.add('before')
+  if(year&&x.end>=to)bar.classList.add('after')
+  track.append(bar);row.append(label,track)
+  row.setAttribute('aria-label',g.title+': '+(x.unlocks?'first unlock '+day(x.start)+', ':'')+'latest '+day(x.end)+', '+(g.minutes?fmt(g.minutes):'no recorded time')+'. Open game details.')
+  row.title=(x.unlocks?'First unlock '+day(x.start)+' · ':'')+'Latest '+day(x.end)+' · '+(g.minutes?fmt(g.minutes):'No recorded time')
+  row.onclick=()=>gameDetails(g)
+  chart.append(row)
+ }
+ s.append(chart)
+ if(all.length>shown.length)s.append(el('p','Showing the '+shown.length+' most played of '+all.length+' games, ordered by first date.'),action('Show more',()=>{spanLimit+=30;renderChapter()}))
 }
 function trophies(ev){
  const sorted=ev.filter(e=>e.rarity!=null).sort((a,b)=>a.rarity-b.rarity)
@@ -920,7 +1065,7 @@ document.addEventListener('keydown',e=>{
   }
   return
  }
- const grid=target.closest('.orbitMap,#summary,#columns,#months,.calendar,.prizes')
+ const grid=target.closest('.orbitMap,#summary,#columns,#months,.calendar,.prizes,.yearLadder')
  if(grid){
   e.preventDefault()
   const nodes=[...grid.querySelectorAll('button,[tabindex="0"]')].filter(visible)

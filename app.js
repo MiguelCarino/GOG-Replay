@@ -158,10 +158,10 @@ function sampleGroup(count){
   const unlocks={years:{},details:{},complete:true,verified:0}
   titles.forEach(game=>{
    if(!game.progress)return
-   const count=Math.ceil(game.progress/2),y=game.last.slice(0,4)
-   unlocks.years[y]=(unlocks.years[y]||0)+count
-   const events=Array.from({length:count},(_,n)=>({time:Date.parse(game.last)/1000-n*21740,title:'Sample trophy '+(n+1),rarity:((n+2)*13)%93+.4,description:'Illustrative unlock for '+game.title}))
+   const count=Math.ceil(game.progress/2),gap=86400*[23,9,7,4,6,40,1,3,2,1][games.findIndex(g=>g.id===game.id)]+21740
+   const events=Array.from({length:count},(_,n)=>({time:Date.parse(game.last)/1000-n*gap,title:'Sample trophy '+(n+1),rarity:((n+2)*13)%93+.4,description:'Illustrative unlock for '+game.title}))
    const dates=events.map(e=>new Date(e.time*1000).toISOString().slice(0,10))
+   for(const d of dates)unlocks.years[d.slice(0,4)]=(unlocks.years[d.slice(0,4)]||0)+1
    unlocks.details[game.id]={dates,events,count,available:Math.round(count*100/game.progress)}
    unlocks.verified+=count
   })
