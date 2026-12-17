@@ -30,7 +30,7 @@ Head to head compares playtime or achievement progress for all tracked games, ti
 
 History is disabled by default. Start tracking separately for each real profile to save a daily snapshot on visits in this browser's local storage. Use the same address and port for later visits. Only positive minute changes for titles visible at both ends count toward time gained. This does not recreate activity between visits. Pause or delete snapshots under History.
 
-Export replay offers six themes and six layouts. Yearbook includes dated achievements and milestones. Use the download link or save the displayed preview from its context menu. The sample data is fictional. For large or private libraries some details can be unavailable. Artwork, game data and public achievement records come from GOG. The server uses Python's standard library and can be stopped with Ctrl+C.
+Export replay offers six themes and seven layouts. Yearbook includes dated achievements and milestones. Years puts every year of the player's replay on one still poster, as in Timeline › Years: games last played each year with lifetime hours, the year's unlocks and its top three games, with the selected period outlined. It uses the latest 24 years, the chosen palette and Hide username. The design, game count and period don't change it, and animations use the other layouts. Use the download link or save the displayed preview from its context menu. The sample data is fictional. For large or private libraries some details can be unavailable. Artwork, game data and public achievement records come from GOG. The server uses Python's standard library and can be stopped with Ctrl+C.
 
 ## Poster designer
 

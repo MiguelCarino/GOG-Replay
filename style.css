@@ -30,6 +30,7 @@ b{font:23px/20px Arial}
 #error:not(:empty),#notice:not(:empty){color:#ffcbaf;margin-top:14px}
 footer{padding:24px 0 30px;color:#aaa0bd;font-size:13px}
 footer span{padding:0 7px;color:#c697ff}
+footer a{color:#dcbaff;text-decoration:none}footer a:hover{text-decoration:underline}
 dialog,section,#summary>div,select{background:#1c1633;color:white;border:1px solid #443557;border-radius:16px;padding:24px}
 dialog{max-width:min(460px,91vw)}
 dialog::backdrop{background:#08051bc9}

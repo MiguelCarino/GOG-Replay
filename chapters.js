@@ -740,7 +740,7 @@ function customPoster(original,tiles){
  const style=$('#theme').selectedIndex,layout=$('#shape').selectedIndex
  if(!style&&!layout&&!$('#design').selectedIndex&&tiles.length===9)return original
  const [bg,accent,shade]=themes[style]
- const [w,h]=[[2016,1920],[2048,2048],[1440,2560],[1800,2250],[2560,1440],[1800,2900]][layout]
+ const [w,h]=[[2016,1920],[2048,2048],[1440,2560],[1800,2250],[2560,1440],[1800,2900],[1800,2250]][layout]
  if($('#design').selectedIndex)return specialPoster(w,h,tiles,style,layout)
  const out=el('canvas');out.width=w;out.height=h
  const c=out.getContext('2d'),wash=c.createLinearGradient(0,0,w,h)
@@ -825,6 +825,73 @@ function customPoster(original,tiles){
  }
  write($('#notice').textContent||'Recorded public stats',margin,h-77,27,accent)
  write('Game artwork via GOG.com   ·   GOG Replay',margin,h-34,24,'#fff')
+ return out
+}
+// The Years layout: every year of the player's replay on one still poster, from the same data as Timeline › Years
+// (games by latest recorded session with lifetime hours, unlocks by UTC date). The selected period is outlined.
+const yearsPosterLimit=24
+async function yearsPoster(token){
+ const p=current(),style=$('#theme').selectedIndex,[bg,accent,shade]=themes[style]
+ const all=yearStats(p),stats=all.slice(-yearsPosterLimit)
+ if(!all.length)throw Error('No session or unlock dates to place on a Years poster.')
+ const rowsOf=y=>y.games.length?y.games.slice(0,3).map(g=>[g,g.minutes?fmt(g.minutes):'—']):[...(y.unlocked||[])].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([g,n])=>[g,n+(n===1?' unlock':' unlocks')])
+ const wanted=[...new Set(stats.flatMap(y=>rowsOf(y).map(([g])=>g)))]
+ const art=new Map()
+ for(let i=0;i<wanted.length;i+=4){
+  const images=await Promise.all(wanted.slice(i,i+4).map(g=>cachedArt(g).catch(()=>null)))
+  if(token!==generation)return null
+  wanted.slice(i,i+4).forEach((g,j)=>art.set(g,images[j]))
+ }
+ const W=1800,M=72,R=250,G=24,top=600
+ const H=top+stats.length*(R+G)+190
+ const out=el('canvas');out.width=W;out.height=H
+ const c=out.getContext('2d'),wash=c.createLinearGradient(0,0,W*.6,H)
+ wash.addColorStop(0,shade);wash.addColorStop(.35,bg);wash.addColorStop(1,bg)
+ c.fillStyle=wash;c.fillRect(0,0,W,H)
+ const write=(t,x,y,size,color,max=W-2*M,weight=700)=>{c.fillStyle=color;c.font=weight+' '+size+'px Space';c.fillText(String(t),x,y,max)}
+ const most=key=>all.reduce((a,b)=>b[key]>a[key]?b:a)
+ const hoursYear=most('minutes'),unlockYear=most('unlocks')
+ write((sample?'SAMPLE · ':'')+'YEARS IN REPLAY',M,112,34,accent)
+ write(posterTitle(),M,212,84,'#fff')
+ write(all[0].year+'–'+all.at(-1).year+'   ·   '+all.length+(all.length===1?' year':' years')+' with activity'+(year?'   ·   '+year+' outlined':''),M,276,36,accent)
+ const boxes=[[all.length,'Years with activity'],[hoursYear.year,'Most hours · '+fmt(hoursYear.minutes)],[unlockYear.unlocks?unlockYear.year:'—',unlockYear.unlocks?'Most unlocks · '+unlockYear.unlocks:'No dated unlocks']]
+ const bw=(W-2*M-2*G)/3
+ boxes.forEach(([v,k],i)=>{
+  const x=M+i*(bw+G)
+  c.fillStyle=shade;c.beginPath();c.roundRect(x,320,bw,220,22);c.fill()
+  write(v,x+34,438,88,'#fff',bw-68);write(k,x+34,500,32,accent,bw-68)
+ })
+ const max=Math.max(1,...stats.map(y=>y.minutes))
+ ;[...stats].reverse().forEach((y,i)=>{
+  const ry=top+i*(R+G)
+  c.fillStyle='#ffffff0d';c.beginPath();c.roundRect(M,ry,W-2*M,R,24);c.fill()
+  if(year===y.year){c.strokeStyle=accent;c.lineWidth=5;c.stroke()}
+  write(y.year,M+40,ry+R/2+36,104,accent,300)
+  const unl=y.unlocks+(y.unlocks===1?' unlock':' unlocks')
+  write(y.games.length?y.games.length+(y.games.length===1?' game':' games')+' last played':'None last played',420,ry+86,38,'#fff',540)
+  write(y.games.length?fmt(y.minutes)+' lifetime   ·   '+unl:unl,420,ry+138,32,accent,540)
+  if(y.games.length){
+   c.fillStyle='#ffffff1a';c.beginPath();c.roundRect(420,ry+170,520,14,7);c.fill()
+   const fill=c.createLinearGradient(420,0,940,0);fill.addColorStop(0,accent);fill.addColorStop(1,'#ffce87')
+   c.fillStyle=fill;c.beginPath();c.roundRect(420,ry+170,Math.max(14,520*y.minutes/max),14,7);c.fill()
+  }
+  rowsOf(y).forEach(([g,value],j)=>{
+   const x=1010+j*240,size=150,img=art.get(g)
+   c.save();c.beginPath();c.roundRect(x,ry+24,size,size,18);c.clip()
+   c.fillStyle=shade;c.fillRect(x,ry+24,size,size)
+   if(img){
+    const s=Math.min(img.width,img.height)
+    if(style===5)c.filter='grayscale(1)'
+    c.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,x,ry+24,size,size)
+   }
+   c.restore()
+   write(g.title,x,ry+206,24,'#fff',220,600)
+   write(value,x,ry+236,22,accent,220,600)
+  })
+ })
+ const notes=[all.length>stats.length?'Showing the latest '+stats.length+' of '+all.length+' years.':'','Games by latest recorded session with lifetime hours. Achievements by UTC unlock date.',p.unlocks&&!p.unlocks.complete?'Partial history: unlock counts are lower bounds.':''].filter(Boolean).join('   ')
+ write(notes,M,H-96,26,accent)
+ write('Game artwork via GOG.com   ·   GOG Replay',M,H-50,24,'#fff')
  return out
 }
 const posterTitle=()=>$('#hideName').checked?'GOG Replay':$('#player').textContent

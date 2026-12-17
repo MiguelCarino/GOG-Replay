@@ -358,7 +358,7 @@ async function getUnlocks(player){
  if(players[active]!==player&&year)comparison(players.map(scope))
  if(players[active]===player){
   if(year)showPlayer(active)
-  else {achievementPanel(player);if(!['Universe','Library','Gaming DNA'].includes(chapter))renderChapter();if($('#card').open&&!comparisonMode&&!universeExport&&$('#shape').value==='Yearbook')refreshExport()}
+  else {achievementPanel(player);if(!['Universe','Library','Gaming DNA'].includes(chapter))renderChapter();if($('#card').open&&!comparisonMode&&!universeExport&&['Yearbook','Years'].includes($('#shape').value))refreshExport()}
  }
 }
 function achievementPanel(player){

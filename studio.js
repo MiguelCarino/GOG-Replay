@@ -198,7 +198,7 @@ function landscape(g,H,accent,color,scale=1.2){
 }
 function studioClip(games,group,colors,whole=false){
  const gif=file.value==='GIF',layout=$('#shape').selectedIndex,design=$('#design').selectedIndex
- const [width,height]=[[1008,960],[1080,1080],[720,1280],[864,1080],[1280,720],[720,1160]][layout].map(v=>gif?Math.round(v/4)*2:v)
+ const [width,height]=[[1008,960],[1080,1080],[720,1280],[864,1080],[1280,720],[720,1160],[864,1080]][layout].map(v=>gif?Math.round(v/4)*2:v)
  const H=height*1000/width,wide=H<700,pace=+$('#pace').value,seconds=6+pace*games.length
  const [bg,accent,shade]=themes[$('#theme').selectedIndex]
  const progress=group&&matrixMetric!=='Playtime'
@@ -344,7 +344,7 @@ async function refreshComparison(token){
  if(!games.length){statusLine.textContent='No games match this filter. Change the period or select All tracked in Head to head.';return}
  if(animated())return showReel(games,group)
  const canvas=el('canvas'),[bg,accent,shade]=themes[$('#theme').selectedIndex]
- const ratio=[.95,1,16/9,1.25,9/16,1.61][$('#shape').selectedIndex]
+ const ratio=[.95,1,16/9,1.25,9/16,1.61,1.25][$('#shape').selectedIndex]
  canvas.width=2000;canvas.height=2000*ratio
  const c=canvas.getContext('2d'),H=canvas.height
  c.fillStyle=bg;c.fillRect(0,0,2000,H)

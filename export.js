@@ -22,7 +22,7 @@ function cachedArt(g){
  return artCache.get(key)
 }
 function columnsFor(n,layout){
- const target=layout===4?(n>8?6:Math.ceil(n/2)):layout===2||layout===3?(n>8?3:2):n>6?4:3
+ const target=layout===4?(n>8?6:Math.ceil(n/2)):layout===2||layout===3||layout===6?(n>8?3:2):n>6?4:3
  return Math.max(1,Math.min(n,target))
 }
 for(const s of [$('#count'),$('#postCount')]){
@@ -72,6 +72,7 @@ function filename(){
  if(universeExport)return 'GOG-Universe-'+(year||'all-time')+'-p'+(1+universeExport.start/19)+'.'+file.value.toLowerCase()
  const name=comparisonMode?'GOG-comparison':$('#hideName').checked?'GOG':profile.replace(/[^a-z0-9_-]/gi,'_')
  const design=comparisonMode?'Stats':$('#design').value.replaceAll(' ','-')
+ if(!comparisonMode&&$('#shape').value==='Years')return name+'-Years.'+file.value.toLowerCase()
  return [name,year||'all-time',design,$('#count').value].join('-')+'.'+file.value.toLowerCase()
 }
 function publish(blob){
@@ -110,20 +111,23 @@ async function refreshExport(){
  if(wide)return showReel(allTimeStats().games,null,true)
  if($('#save').hidden)return emptyExport()
  if($('#save').disabled){statusLine.textContent='Preparing replay…';return}
- if($('#shape').value==='Yearbook'&&!current().unlocks&&!isClip){statusLine.textContent='Loading dated achievements…';return}
+ const yearsLayout=$('#shape').value==='Years'
+ if(['Yearbook','Years'].includes($('#shape').value)&&!current().unlocks&&!isClip){statusLine.textContent='Loading dated achievements…';return}
+ if(yearsLayout&&isClip){statusLine.textContent='Years is a still layout. Choose PNG, JPG or WebP, or another layout for an animation.';return}
  const games=[...ranked,...scope(current()).games.filter(g=>!g.minutes)].slice(0,+$('#count').value)
  try{
   if(isClip){
    return showReel(games)
   }
   statusLine.textContent='Preparing '+file.value+'…'
-  const canvas=buildPoster()
+  const canvas=yearsLayout?await yearsPoster(token):buildPoster()
+  if(!canvas||token!==generation)return
   const mime=['image/png','image/jpeg','image/webp'][file.selectedIndex]
   const blob=await blobOf(canvas,mime,.94)
   if(token!==generation)return
   if(blob.type!==mime)throw Error('This browser cannot export '+file.value+'. Choose another file type.')
   publish(blob);still.src=objectURL;still.hidden=false
-  statusLine.textContent=countNote(games.length)+canvas.width+' × '+canvas.height+' · '+(blob.size/1048576).toFixed(2)+' MB'
+  statusLine.textContent=(yearsLayout?'Every year of the replay · Design, games and period don’t apply · ':countNote(games.length))+canvas.width+' × '+canvas.height+' · '+(blob.size/1048576).toFixed(2)+' MB'
  }catch(e){if(token===generation)statusLine.textContent=e.message}
 }
 $('#save').onclick=()=>{
