@@ -7,7 +7,7 @@ Settings for a hosted copy (all optional; the defaults are the local app at http
   GOG_REPLAY_GOG_CONNECTIONS  most requests to GOG at once, for every visitor together (default 8)
 """
 from encoder import encode
-from store import Catalog
+from store import Catalog, core, norm
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
 from contextlib import contextmanager
@@ -19,7 +19,7 @@ import json, os, re, signal, sys, time, mimetypes, threading
 
 root = Path(__file__).resolve().parent
 # The site's files, by the path they are served at: the guide at /, the Replay app at /replay/
-SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js',
+SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js','check/index.html','check/check.js',
         *('replay/'+f for f in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','style.css','dusk.png')))
 pool = ThreadPoolExecutor(max_workers=4)
 cache = {}
@@ -164,15 +164,67 @@ def metadata(game_id):
     except (OSError,KeyError,ValueError,TypeError,AttributeError):
         return game_id,{}
 
+def check_list(titles, gog_user):
+    """Each title of someone's list against GOG's catalog, and against their GOG library when they name a profile."""
+    owned_ids, owned_titles, gog, gog_error = set(), set(), None, ''
+    if gog_user:
+        try:
+            name = username(gog_user)
+            games = library(name)['games']
+            owned_ids = {g['id'] for g in games}
+            owned_titles = {core(norm(g['title'])) for g in games}
+            gog = dict(name=name, count=len(games))
+        except HTTPError as e:
+            gog_error = {403:'That GOG library is private, so ownership isn’t shown. Set Games to public on GOG.',
+                         404:'GOG profile not found, so ownership isn’t shown.'}.get(e.code,'GOG could not load that profile, so ownership isn’t shown.')
+        except ValueError as e:
+            gog_error = str(e)
+        except (OSError,KeyError,TypeError,AttributeError,json.JSONDecodeError):
+            gog_error = 'GOG could not load that profile, so ownership isn’t shown.'
+    results = []
+    for title in titles:
+        status, game = store.match(title)
+        owned = bool(game) and (game['id'] in owned_ids or core(game['key']) in owned_titles or core(norm(title)) in owned_titles)
+        results.append(dict(input=title, status=status, owned=owned,
+                            game={k: game[k] for k in ('id','title','url','cover','release')} if game else None))
+    return dict(results=results, gog=gog, gogError=gog_error)
+
 class Handler(BaseHTTPRequestHandler):
-    do_POST = encode
+    def do_POST(self):
+        if urlsplit(self.path).path=='/match':
+            return self.match()
+        return encode(self)
+    def match(self):
+        # A list of game titles (Check page): {"titles": [...], "gog": "optional GOG username"}
+        size = self.headers.get('Content-Length','')
+        if not size.isdecimal() or not 0 < int(size) <= 600_000:
+            return self.send_error(413 if size.isdecimal() else 411)
+        try:
+            data = json.loads(self.rfile.read(int(size)))
+            titles = [t.strip()[:200] for t in data.get('titles',[]) if isinstance(t,str) and t.strip()]
+            gog_user = data.get('gog') or ''
+            if not isinstance(gog_user,str) or not titles or len(titles)>3000:
+                raise ValueError
+        except (ValueError,AttributeError,TypeError):
+            return self.send_error(400)
+        if not store.items:
+            code, body = 503, dict(store.status(), error='GOG’s catalog is still being copied. Try again in a few minutes.')
+        else:
+            code, body = 200, dict(store.status(), **check_list(titles, gog_user.strip()))
+        body = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Content-Length',str(len(body)))
+        self.send_header('Cache-Control','no-store')
+        self.end_headers()
+        self.wfile.write(body)
     def log_message(self, format, *args):
         # The path only: queries hold GOG usernames, and a hosted copy must not keep them in its logs
         sys.stderr.write('%s %s\n' % (self.command, urlsplit(self.path).path))
     def do_GET(self):
         url = urlsplit(self.path)
         path = url.path[1:] or 'index.html'
-        if path in ('replay','search'):
+        if path in ('replay','search','check'):
             self.send_response(301)
             self.send_header('Location','/'+path+'/'+('?'+url.query if url.query else ''))
             self.send_header('Content-Length','0')

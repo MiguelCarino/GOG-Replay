@@ -27,6 +27,21 @@ def norm(text):
     return ' '.join(words[1:] if len(words) > 1 and words[0] == 'the' else words)
 
 
+# Words that name an edition, not a different game: "Fallout: New Vegas" on Steam is "Fallout: New Vegas Ultimate
+# Edition" on GOG. Only stripped from the end of a title, so "Game of Thrones" keeps its words.
+EDITION = set("""edition editions enhanced definitive complete ultimate gold goty game of the year remastered remaster
+    deluxe directors director cut collection collectors anniversary special classic hd redux digital standard premium
+    and soundtrack ost bundle pack complete""".split())
+
+
+def core(key):
+    """A normalised title without its trailing edition words: 'witcher 3 wild hunt goty edition' -> 'witcher 3 wild hunt'."""
+    words = key.split()
+    while len(words) > 1 and words[-1] in EDITION:
+        words.pop()
+    return ' '.join(words)
+
+
 def item(p):
     """The fields the site shows, from one catalog product."""
     images = [p.get('coverVertical') or '', p.get('coverHorizontal') or '']
@@ -66,7 +81,17 @@ class Catalog:
                 items[it['id']] = it
         if len(items) < 1000:         # a broken answer must not replace a good copy
             raise ValueError(f'only {len(items)} products')
-        self.items, self.updated, self.progress, self.error = list(items.values()), time.time(), '', ''
+        self.index(list(items.values()))
+        self.updated, self.progress, self.error = time.time(), '', ''
+
+    def index(self, items):
+        """Lookups for matching lists: by title without edition words, and by word."""
+        by_core, by_word = {}, {}
+        for it in items:
+            by_core.setdefault(core(it['key']), []).append(it)
+            for w in set(it['key'].split()):
+                by_word.setdefault(w, []).append(it)
+        self.by_core, self.by_word, self.items = by_core, by_word, items
 
     def loop(self):
         while True:
@@ -108,6 +133,33 @@ class Catalog:
         scored = [(s, it) for it in items if (s := self.rank(it, q, words)) is not None]
         scored.sort(key=lambda x: (-x[0], x[1]['title']))
         return [{k: v for k, v in it.items() if k != 'key'} for _, it in scored[:limit]]
+
+    @staticmethod
+    def best(found):
+        """Of several products with the same title, the one most people reviewed, a full game before a demo."""
+        return max(found, key=lambda it: ('demo' not in it['key'].split(), it.get('reviews', 0), -len(it['key'])))
+
+    def match(self, title):
+        """One title from someone's list: ('match', product) when GOG sells that game (any edition),
+        ('possible', product) when a GOG title only resembles it, ('none', None) when nothing does."""
+        q = norm(title)
+        if not q:
+            return 'none', None
+        found = self.by_core.get(core(q))
+        if found:
+            return 'match', self.best(found)
+        words = q.split()
+        # Candidates share a word with the title; one of three letters or more when there is one
+        pool = [w for w in words if len(w) >= 3] or words
+        seen, candidates = set(), []
+        for w in pool:
+            for it in self.by_word.get(w, ()):
+                if it['id'] not in seen:
+                    seen.add(it['id']); candidates.append(it)
+        scored = [(s, it) for it in candidates if (s := self.rank(it, q, words)) is not None and s >= 300]
+        if not scored:
+            return 'none', None
+        return 'possible', max(scored, key=lambda x: x[0])[1]
 
     def status(self):
         return dict(ready=bool(self.items), count=len(self.items), progress=self.progress,

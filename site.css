@@ -55,3 +55,37 @@ footer a{display:inline}
 .search h1{font-size:clamp(52px,5.4vw,84px);margin:14px 0 16px}
 .search .intro{padding-top:0}
 .search main{gap:28px}
+/* Check a list */
+.check .howto{margin:0 0 16px;color:#d6d0e7}
+.check .howto summary{cursor:pointer;color:#deb8ff;font-weight:600}
+.check .howto a{color:#deb8ff}
+.checkForm{display:flex;flex-direction:column;align-items:stretch;gap:10px;background:none;border:none;box-shadow:none;padding:0;max-width:760px}
+.checkForm label{font-weight:600}
+.checkForm label span{font-weight:400;color:#bfb0d1;font-size:14px}
+.checkForm textarea,.checkForm #gog{width:100%;background:#120e22;border:1px solid #776491;border-radius:12px;padding:12px 14px;color:#faf7ff;font:15px/1.5 Space,Arial,sans-serif}
+.checkForm textarea{resize:vertical;min-height:180px}
+.checkForm textarea:focus,.checkForm #gog:focus{outline:none;border-color:#dfbcff}
+.checkForm .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.checkForm .file{cursor:pointer;color:#deb8ff;border:1px solid #ffffff2e;border-radius:9px;padding:9px 14px;font-weight:600}
+.checkForm .file input{position:absolute;opacity:0;width:1px;height:1px}
+.checkForm .file:focus-within{border-color:#dfbcff}
+.checkForm small{color:#c9bedb}
+.checkForm .primary:disabled{opacity:.6;cursor:progress}
+.check .metricGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:16px 0}
+.check .metricGrid>div{background:linear-gradient(130deg,#392454,#251b3a);border:1px solid #4f386d;border-radius:16px;padding:16px 18px}
+.check .metricGrid strong{font:700 34px Space;color:#dfb1ff;display:block}
+.check .viewSwitch{padding:0;margin:6px 0 12px}
+.check .actions{justify-content:space-between;flex-wrap:wrap}
+.ghostButton{color:#e0caff;border:1px solid #ffffff2e;border-radius:9px;padding:10px 14px}
+.checkRows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.checkRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;border-radius:12px;background:#19152cdd;border:1px solid #ffffff14;border-left:4px solid #7ee0b0}
+.checkRow.possible{border-left-color:#ffce87}
+.checkRow.none{border-left-color:#8d7aa8}
+.checkText{display:flex;flex-direction:column;gap:2px;flex:1;min-width:min(100%,260px)}
+.checkText .muted{color:#bfb0d1;font-size:14px}
+.checkRow .go{color:#deb8ff;font-weight:600;text-decoration:none;white-space:nowrap}
+.checkRow .go.dim{color:#bfb0d1;font-weight:400}
+.badge.owned{color:#7ee0b0;border-color:#7ee0b066}
+.check .viewSwitch{display:flex;gap:8px;flex-wrap:wrap}
+.check .viewSwitch button{padding:9px 15px;border-radius:999px;color:#dccbe9;background:#211934;border:1px solid #ffffff14}
+.check .viewSwitch [aria-pressed=true]{background:#cea2ff;color:#170d2d}
