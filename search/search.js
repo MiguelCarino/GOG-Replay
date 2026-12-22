@@ -30,24 +30,28 @@ function dreamlistLine(query, found) {
  }
 }
 function card(g) {
+ // A compact card: cover, title (two lines at most), one line of details, the players' list mark; the whole card
+ // links to the game on GOG, and the tooltip carries genres and the list's details
  const li = el('li'), a = external(g.url, null, 'result')
  const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.style.visibility = 'hidden'
  if (g.cover) img.src = g.cover.replace(/\.(jpg|png)$/, '_196.jpg')
  const text = el('span', null, 'resultText')
+ const title = el('strong', g.title + ' ↗')
  const badges = [STATE[g.state] || ''].filter(Boolean)   // no "Pack": GOG files many base games (Cyberpunk 2077) as packs
- const title = el('strong', g.title)
- for (const b of badges) title.append(' ', el('small', b, 'badge'))
- const meta = [g.release ? g.release.slice(0, 4) : '', (g.developers || []).join(', ')].filter(Boolean).join(' · ')
- const os = [...new Set((g.os || []).map(o => OS[o] || o))].join(' · ')
- text.append(title, el('span', meta || 'GOG'), el('span', [os, (g.genres || []).join(', ')].filter(Boolean).join('  ·  '), 'muted'))
+ const os = [...new Set((g.os || []).map(o => OS[o] || o))].join(', ')
+ const meta = [g.release ? g.release.slice(0, 4) : '', (g.developers || [])[0] || '', os].filter(Boolean).join(' · ')
+ text.append(title, el('span', meta || 'GOG', 'meta'))
+ if (badges.length) { const b = el('span', null, 'badges'); for (const x of badges) b.append(el('small', x, 'badge')); text.append(b) }
+ const tip = [g.title, (g.genres || []).join(', ')]
  if (g.issues?.length) {
-  // On the players' list of GOG versions that fall short of other stores: the kinds here, the details on hover
+  // On the players' list of GOG versions that fall short of other stores
   const flag = el('span', null, 'flag')
   flag.append(el('small', 'Players’ list', 'badge warn'), ' ' + [...new Set(g.issues.map(i => i.kind))].join(', '))
-  a.title = 'On the players’ list:\n' + g.issues.map(i => i.kind + ': ' + i.text).join('\n')
+  tip.push('', 'On the players’ list:', ...g.issues.map(i => i.kind + ': ' + i.text))
   text.append(flag)
  }
- text.append(el('span', 'View on GOG ↗', 'go'))
+ a.title = tip.filter((x, i) => x || i > 1).join('\n') + '\n\nOpen on GOG'
+ a.setAttribute('aria-label', g.title + (meta ? ', ' + meta : '') + (g.issues?.length ? ', on the players’ list' : '') + '. Open on GOG.')
  a.append(img, text); li.append(a)
  return li
 }
