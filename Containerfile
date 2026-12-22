@@ -1,4 +1,4 @@
-# True GOG as a container: the guide (/), Search (/search/), Compare (/compare/), Check (/check/), GOG Replay (/replay/), the GOG reader, the daily
+# True GOG as a container: the guide (/), Search (/search/), Compare (/compare/), Stats (/stats/), Check (/check/), GOG Replay (/replay/), the GOG reader, the daily
 # copy of GOG's catalog and FFmpeg for Replay's exports.
 #   podman build -t localhost/gog-replay .
 #   podman run -p 127.0.0.1:8114:8769 -e GOG_REPLAY_ORIGIN=https://gog.example.org localhost/gog-replay
@@ -13,6 +13,7 @@ COPY replay/ /app/replay/
 COPY search/ /app/search/
 COPY check/ /app/check/
 COPY compare/ /app/compare/
+COPY stats/ /app/stats/
 USER 65534:65534
 # Renders write a temporary file: /tmp must be writable (a tmpfs when the container is read-only)
 ENV GOG_REPLAY_BIND=0.0.0.0 GOG_REPLAY_PORT=8769 PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp

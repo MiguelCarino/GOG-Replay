@@ -50,11 +50,11 @@ def item(p):
                 url=link if link.startswith('https://www.gog.com/') else '',
                 cover=next((i for i in images if i.startswith('https://images.gog-statics.com/')), ''),
                 release=(p.get('releaseDate') or '').replace('.', '-')[:10],
-                developers=(p.get('developers') or [])[:2],
+                developers=(p.get('developers') or [])[:2], publishers=(p.get('publishers') or [])[:2],
                 genres=[g.get('name') for g in (p.get('genres') or [])[:3] if g.get('name')],
                 os=p.get('operatingSystems') or [],
                 type=p.get('productType') or 'game', state=p.get('productState') or '',
-                reviews=int(p.get('reviewsCount') or 0))
+                reviews=int(p.get('reviewsCount') or 0), rating=int(p.get('reviewsRating') or 0))
 
 
 class Catalog:
@@ -164,6 +164,74 @@ class Catalog:
     def status(self):
         return dict(ready=bool(self.items), count=len(self.items), progress=self.progress,
                     updated=datetime.fromtimestamp(self.updated, timezone.utc).isoformat(timespec='minutes') if self.updated else '')
+
+
+# Company suffixes left out when grouping names: "Ubisoft" and "Ubisoft Entertainment SA" are one publisher
+SUFFIX = {'inc', 'ltd', 'llc', 'gmbh', 'co', 'corp', 'corporation', 'limited', 'sa', 's', 'a', 'srl', 'ab', 'oy',
+          'bv', 'b', 'v', 'pty', 'kk', 'sp', 'z', 'o', 'r', 'l', 'as', 'ag', 'plc', 'lp', 'entertainment', 'interactive',
+          'games', 'studios', 'studio', 'software', 'productions', 'publishing', 'digital', 'the'}
+
+
+def company(name):
+    words = re.sub(r'[^a-z0-9]+', ' ', unicodedata.normalize('NFKD', name.lower())).split()
+    kept = [w for w in words if w not in SUFFIX]
+    return ' '.join(kept or words)
+
+
+def stats(items, issues, minimum=3):
+    """Figures for the Stats page: one entry per game (editions and packs of a game count once), then each
+    developer and publisher with at least `minimum` released games. `issues(key)` gives a game's players' list issues."""
+    best = {}
+    for it in items:
+        if it.get('state') in ('coming-soon', 'preorder') or 'demo' in it['key'].split():
+            continue
+        c = core(it['key'])
+        old = best.get(c)
+        if not old or (it['type'] == 'game', it['reviews']) > (old['type'] == 'game', old['reviews']):
+            best[c] = it
+    games = list(best.values())
+    rated = [g for g in games if g['rating'] and g['reviews']]
+    mean = sum(g['rating'] * g['reviews'] for g in rated) / max(1, sum(g['reviews'] for g in rated))
+    flags = {g['id']: [i['kind'] for i in issues(g['key'])] for g in games}
+
+    def groups(field):
+        found = {}
+        for g in games:
+            for name in dict.fromkeys(company(n) for n in g.get(field) or [] if n.strip()):
+                found.setdefault(name, []).append(g)
+        names = {}
+        for g in games:
+            for n in g.get(field) or []:
+                names.setdefault(company(n), {}).setdefault(n.strip(), 0)
+                names[company(n)][n.strip()] += 1
+        out = []
+        for key, gs in found.items():
+            if len(gs) < minimum:
+                continue
+            r = [g for g in gs if g['rating'] and g['reviews']]
+            reviews = sum(g['reviews'] for g in r)
+            top = max(gs, key=lambda g: g['reviews'])
+            out.append(dict(
+                name=max(names[key].items(), key=lambda kv: kv[1])[0], games=len(gs), rated=len(r), reviews=reviews,
+                rating=round(sum(g['rating'] * g['reviews'] for g in r) / reviews / 10, 2) if reviews else None,
+                # Weighted towards the catalog's average until a company has many reviews, so a few
+                # five-star reviews don't top the list
+                score=round((sum(g['rating'] * g['reviews'] for g in r) + mean * 500) / (reviews + 500) / 10, 3),
+                flagged=sum(bool(flags[g['id']]) for g in gs),
+                linux=sum('linux' in g['os'] for g in gs), mac=sum('osx' in g['os'] for g in gs),
+                top=dict(title=top['title'], url=top['url'])))
+        return out
+
+    flagged = [g for g in games if flags[g['id']]]
+    top = sorted((g for g in rated if g['reviews'] >= 1000), key=lambda g: (-g['rating'], -g['reviews']))[:10]
+    return dict(
+        games=len(games), rated=len(rated), rating=round(mean / 10, 2), flagged=len(flagged),
+        linux=sum('linux' in g['os'] for g in games), mac=sum('osx' in g['os'] for g in games),
+        developers=len({company(n) for g in games for n in g.get('developers') or []}),
+        publishers=len({company(n) for g in games for n in g.get('publishers') or []}),
+        minimum=minimum, byDeveloper=groups('developers'), byPublisher=groups('publishers'),
+        topGames=[dict(title=g['title'], url=g['url'], cover=g['cover'], rating=g['rating'] / 10, reviews=g['reviews'],
+                       year=g['release'][:4], developer=(g['developers'] or [''])[0], issues=flags[g['id']]) for g in top])
 
 
 SHEET = 'https://docs.google.com/spreadsheets/d/14haGnU2kcY6wV6ssBeyW6_mMk6kkVqZX-QvMKlgXGu0'
