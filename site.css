@@ -219,3 +219,12 @@ body.guide{padding:0 clamp(16px,3vw,48px)}
 .compare .vsRow>span{padding-top:9px}
 .compare .vsHead strong{font-size:18px}
 .compare main{padding-top:18px}
+/* Check's results as a grid of cards, like Search */
+.checkRows{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;align-items:stretch}
+.checkRow{align-items:flex-start;flex-wrap:nowrap;padding:12px;border-left-width:4px}
+.checkRow .thumb{width:64px;height:90px}
+.checkText{min-width:0;height:100%;gap:4px}
+.checkText>strong{line-height:1.3}
+.checkText .badge.owned{align-self:flex-start}
+.checkLinks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:auto;padding-top:6px}
+.checkText .issues summary{font-size:13px}

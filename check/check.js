@@ -93,32 +93,31 @@ function cover(g) {
  return img
 }
 function row(r) {
+ // A card: the cover on the left; title, what was found, the players' list mark and the links beside it
  const li = el('li', null, 'checkRow ' + r.status)
- li.append(cover(r.game))
- const text = el('span', null, 'checkText')
+ const text = el('span', null, 'checkText'), links = el('span', null, 'checkLinks')
  text.append(el('strong', r.input))
  const g = r.game
  if (r.status === 'match') {
-  if (g.title.toLowerCase() !== r.input.toLowerCase()) text.append(el('span', 'On GOG as ' + g.title, 'muted'))
-  li.append(text)
-  if (r.owned) li.append(el('span', 'In your GOG library', 'badge owned'))
-  li.append(external(g.url, 'View on GOG ↗', 'go'))
+  text.append(el('span', g.title.toLowerCase() !== r.input.toLowerCase() ? 'On GOG as ' + g.title : 'On GOG', 'muted'))
+  links.append(external(g.url, 'View on GOG ↗', 'go'))
  } else if (r.status === 'possible') {
   text.append(el('span', 'Maybe ' + g.title + '? Check that it’s the same game.', 'muted'))
-  li.append(text)
-  if (r.owned) li.append(el('span', 'In your GOG library', 'badge owned'))
-  li.append(external(g.url, 'View on GOG ↗', 'go'), external(dreamlistFor(r.input), 'Not it? Dreamlist ↗', 'go dim'))
+  links.append(external(g.url, 'View on GOG ↗', 'go'), external(dreamlistFor(r.input), 'Not it? Dreamlist ↗', 'go dim'))
  } else {
   text.append(el('span', 'Not on GOG yet', 'muted'))
-  li.append(text, external(dreamlistFor(r.input), 'Vote on the Dreamlist ↗', 'go'))
+  links.append(external(dreamlistFor(r.input), 'Vote on the Dreamlist ↗', 'go'))
  }
+ if (r.owned) text.append(el('span', 'In your GOG library', 'badge owned'))
  if (r.issues?.length) {
-  // On the players' list of GOG versions that fall short of other stores: below the result's own lines
+  // On the players' list of GOG versions that fall short of other stores
   const details = el('details', null, 'issues')
   const summary = el('summary'); summary.append(el('small', 'Players’ list', 'badge warn'), ' ' + [...new Set(r.issues.map(i => i.kind))].join(', '))
   const ul = el('ul'); for (const i of r.issues) { const item = el('li'); item.append(el('strong', i.kind + ': '), i.text); ul.append(item) }
   details.append(summary, ul); text.append(details)
  }
+ text.append(links)
+ li.append(cover(g), text)
  return li
 }
 function render() {
