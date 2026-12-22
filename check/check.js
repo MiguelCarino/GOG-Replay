@@ -1,6 +1,8 @@
 // Check a list of game titles against GOG's catalog (/match), and optionally against a public GOG library.
 const $ = s => document.querySelector(s)
 const DREAMLIST = 'https://www.gog.com/dreamlist'
+// The Dreamlist opened on a search for one title: https://www.gog.com/dreamlist/?title=Grand%20Theft%20Auto
+const dreamlistFor = title => DREAMLIST + '/?title=' + encodeURIComponent(title)
 const LIMIT = 3000
 const GROUPS = [
  ['match', 'On GOG'],
@@ -83,8 +85,16 @@ $('#file').onchange = async () => {
  countLine()
 }
 
+// The GOG cover, small (GOG's image server makes the 196-pixel size); an empty slot keeps rows aligned
+function cover(g) {
+ const img = el('img', null, 'thumb'); img.alt = ''; img.loading = 'lazy'
+ if (g?.cover) { img.src = g.cover.replace(/\.(jpg|png)$/, '_196.jpg'); img.onerror = () => img.classList.add('empty') }
+ else img.classList.add('empty')
+ return img
+}
 function row(r) {
  const li = el('li', null, 'checkRow ' + r.status)
+ li.append(cover(r.game))
  const text = el('span', null, 'checkText')
  text.append(el('strong', r.input))
  const g = r.game
@@ -97,10 +107,10 @@ function row(r) {
   text.append(el('span', 'Maybe ' + g.title + '? Check that it’s the same game.', 'muted'))
   li.append(text)
   if (r.owned) li.append(el('span', 'In your GOG library', 'badge owned'))
-  li.append(external(g.url, 'View on GOG ↗', 'go'), external(DREAMLIST, 'Not it? Dreamlist ↗', 'go dim'))
+  li.append(external(g.url, 'View on GOG ↗', 'go'), external(dreamlistFor(r.input), 'Not it? Dreamlist ↗', 'go dim'))
  } else {
   text.append(el('span', 'Not on GOG yet', 'muted'))
-  li.append(text, external(DREAMLIST, 'Vote on the Dreamlist ↗', 'go'))
+  li.append(text, external(dreamlistFor(r.input), 'Vote on the Dreamlist ↗', 'go'))
  }
  if (r.issues?.length) {
   // On the players' list of GOG versions that fall short of other stores: below the result's own lines
@@ -161,7 +171,7 @@ $('#export').onclick = () => {
  const label = {match: 'On GOG', possible: 'Possible match', none: 'Not on GOG'}
  const cell = v => /[",\n]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v
  const lines = [['Your title', 'Result', 'GOG title', 'GOG link', 'In your GOG library', 'Players’ list issues'].join(',')]
- for (const r of results) lines.push([r.input, label[r.status], r.game?.title || '', r.game?.url || (r.status === 'none' ? DREAMLIST : ''), r.owned ? 'Yes' : '', (r.issues || []).map(i => i.kind + ': ' + i.text).join(' | ')].map(cell).join(','))
+ for (const r of results) lines.push([r.input, label[r.status], r.game?.title || '', r.game?.url || (r.status === 'none' ? dreamlistFor(r.input) : ''), r.owned ? 'Yes' : '', (r.issues || []).map(i => i.kind + ': ' + i.text).join(' | ')].map(cell).join(','))
  const a = el('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv'}))
  a.download = 'games-on-GOG.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }

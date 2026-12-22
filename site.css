@@ -162,3 +162,60 @@ body.guide{padding:0 clamp(16px,3vw,48px)}
 .guide .intro p{max-width:760px;font-size:18px;margin:0 0 4px}
 .search h1{font-size:clamp(44px,4.4vw,70px)}
 @media(max-width:700px){.guide h1{font-size:44px}.guide .brand{font-size:21px}.guide .brand svg{width:34px}}
+/* Denser layout (less scrolling): two-column hero with the tools beside the intro, compact cards, the chart
+   beside its text, GOG's pages as one strip of chips */
+.guide main{gap:22px}
+.guide main>section{padding:clamp(18px,2vw,28px)}
+.guide main>section{margin-top:0}
+.guide h2{font-size:clamp(24px,2.2vw,32px);margin:0 0 14px}
+.guide main>section.hero{background:none;border:none;box-shadow:none;backdrop-filter:none;padding:6px 0 0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:center}
+.hero .intro{max-width:none;padding:0}
+.hero h1{margin:10px 0 12px}
+.hero .intro p{font-size:17px;margin:0 0 16px}
+.quickSearch{max-width:620px;padding:6px 6px 6px 16px}
+.quickSearch .primary{padding:11px 16px}
+.toolTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toolTiles a{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border-radius:14px;background:#19152ce6;border:1px solid #4f386d;text-decoration:none;color:#faf7ff;backdrop-filter:blur(6px)}
+.toolTiles a:hover,.toolTiles a:focus-visible{border-color:#cea2ff}
+.toolTiles strong{font-size:17px;color:#e6c9ff}
+.toolTiles span{font-size:14px;color:#c9bedb;line-height:1.45}
+.cards.compact{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));align-items:start;gap:10px}
+.cards.compact article{padding:14px 18px}
+.cards.compact h3{font-size:18px}
+.cards.compact p{flex:none;font-size:15px;line-height:1.5}
+.cards.compact p a{color:#deb8ff;font-weight:600;text-decoration:none;white-space:nowrap}
+.guide .balance{gap:10px}
+.guide .balance article{padding:16px 20px}
+.guide .balance ul{gap:6px;font-size:15px}
+.balance .more{margin:10px 0 0;font-size:15px}
+.balance .more a{color:#deb8ff}
+.guide .tracker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:10px;padding:18px 20px}
+.tracker .trackerText p{font-size:15px;margin:6px 0}
+.tracker .bars{margin:0}
+.pagesStrip{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.pagesStrip h2{margin:0!important;font-size:20px!important}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips a{display:inline-block;padding:8px 13px;border-radius:999px;background:#211934;border:1px solid #ffffff1c;color:#e0caff;text-decoration:none;font-weight:600;font-size:14px}
+.chips a:hover{border-color:#cea2ff}
+@media(max-width:980px){
+ .guide main>section.hero,.guide .tracker{grid-template-columns:1fr}
+}
+@media(max-width:560px){.toolTiles{grid-template-columns:1fr}}
+@media(max-width:700px){
+ .siteNav{flex-wrap:wrap;gap:4px;margin:0}
+ .siteNav a{padding:7px 11px;font-size:14px}
+}
+.checkRow .thumb{width:44px;height:62px;object-fit:cover;border-radius:6px;flex:none;background:#2a2142}
+.checkRow .thumb.empty{visibility:hidden}
+.checkRow .thumb.empty:not([src]){visibility:visible;background:repeating-linear-gradient(135deg,#ffffff08 0 6px,transparent 6px 12px)}
+.guide main>section.checkHero{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}
+.checkHero .checkForm{background:#19152ce6;border:1px solid #4f386d;border-radius:16px;padding:18px 20px;max-width:none;backdrop-filter:blur(6px)}
+.checkHero .checkForm textarea{min-height:200px}
+.checkHero .howto{margin-top:8px}
+.check main{padding-top:18px}
+@media(max-width:980px){.guide main>section.checkHero{grid-template-columns:1fr}}
+.compare .vsRow{padding:6px 0}
+.compare .vsRow p{padding:9px 12px;font-size:15px;line-height:1.45}
+.compare .vsRow>span{padding-top:9px}
+.compare .vsHead strong{font-size:18px}
+.compare main{padding-top:18px}

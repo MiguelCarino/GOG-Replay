@@ -1,6 +1,8 @@
 // Search GOG's catalog (the server's daily copy, /find) and point to the Dreamlist when a game isn't there.
 const $ = s => document.querySelector(s)
 const DREAMLIST = 'https://www.gog.com/dreamlist'
+// The Dreamlist opened on a search for one title: https://www.gog.com/dreamlist/?title=Grand%20Theft%20Auto
+const dreamlistFor = title => DREAMLIST + '/?title=' + encodeURIComponent(title)
 const OS = {windows: 'Windows', osx: 'Mac', mac: 'Mac', linux: 'Linux'}
 const STATE = {'coming-soon': 'Coming soon', 'early-access': 'Early access'}
 let request, timer, shown = ''
@@ -20,10 +22,10 @@ function dreamlistLine(query, found) {
  const p = $('#dreamlist')
  p.replaceChildren()
  if (found) {
-  p.append('Not the game you meant? It may not be on GOG yet: ', external(DREAMLIST, 'vote for it on the Dreamlist ↗'))
+  p.append('Not the game you meant? It may not be on GOG yet: ', external(dreamlistFor(query), 'find it on the Dreamlist and vote ↗'))
   p.className = 'dreamlist'
  } else {
-  p.append(el('strong', 'No GOG game matches “' + query + '”.'), el('span', 'If it isn’t on GOG yet, ask for it: the Dreamlist is where people vote for the games they want GOG to bring. Search for it there, or add it.'), external(DREAMLIST, 'Vote on the Dreamlist ↗', 'primary'))
+  p.append(el('strong', 'No GOG game matches “' + query + '”.'), el('span', 'If it isn’t on GOG yet, ask for it: the Dreamlist is where people vote for the games they want GOG to bring.'), external(dreamlistFor(query), 'Find “' + query + '” on the Dreamlist ↗', 'primary'))
   p.className = 'dreamlist empty'
  }
 }

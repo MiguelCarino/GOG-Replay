@@ -4,7 +4,7 @@ An unofficial fan site about GOG at https://gog.carino.systems: a short guide to
 
 ## Search
 
-`/search/` searches every game and pack in GOG's store. The server copies GOG's catalog once a day from the catalog API GOG's store pages use (`store.py`, about 8,650 products in 181 pages, a few minutes per copy, counted against the same limit on requests to GOG). Until the first copy is complete, a search asks GOG's catalog directly. Titles match without regard to case, accents, apostrophes, ™ and ®, a leading "The" or Roman numerals II to IX, and shorter titles and games with more GOG reviews come first. When nothing matches, the page explains the Dreamlist and links to it. Set `GOG_REPLAY_CATALOG=0` to skip the daily copy.
+`/search/` searches every game and pack in GOG's store. The server copies GOG's catalog once a day from the catalog API GOG's store pages use (`store.py`, about 8,650 products in 181 pages, a few minutes per copy, counted against the same limit on requests to GOG). Until the first copy is complete, a search asks GOG's catalog directly. Titles match without regard to case, accents, apostrophes, ™ and ®, a leading "The" or Roman numerals II to IX, and shorter titles and games with more GOG reviews come first. When nothing matches, the page explains the Dreamlist and links to a Dreamlist search for that title (`https://www.gog.com/dreamlist/?title=…`). The guide's search box opens Search with its title. Set `GOG_REPLAY_CATALOG=0` to skip the daily copy.
 
 ## The players' list in Search and Check
 
@@ -12,7 +12,7 @@ The server also copies the players' public spreadsheet of games whose GOG versio
 
 ## Check a list
 
-`/check/` takes a list of game titles, pasted or from a text or CSV file (a column headed title, name or game, else the first), and checks each against the catalog copy: on GOG, a possible match to verify, or not on GOG with a link to the Dreamlist. Lines copied from a games page that aren't titles (play times, dates, buttons) are skipped, and up to 3,000 titles are checked at once. Edition words at the end of a title don't count ("Fallout: New Vegas" is on GOG as "Fallout: New Vegas Ultimate Edition"). With a public GOG username it also marks the games already in that library, by GOG ID or by title. Nothing is read from Steam or any other store: a Steam library can be copied from your own games page while signed in. Results export as CSV. The server answers `POST /match` with `{"titles": [...], "gog": "optional username"}`.
+`/check/` takes a list of game titles, pasted or from a text or CSV file (a column headed title, name or game, else the first), and checks each against the catalog copy: on GOG, a possible match to verify, or not on GOG with a link to a Dreamlist search for that title. Games found on GOG show their cover. Lines copied from a games page that aren't titles (play times, dates, buttons) are skipped, and up to 3,000 titles are checked at once. Edition words at the end of a title don't count ("Fallout: New Vegas" is on GOG as "Fallout: New Vegas Ultimate Edition"). With a public GOG username it also marks the games already in that library, by GOG ID or by title. Nothing is read from Steam or any other store: a Steam library can be copied from your own games page while signed in. Results export as CSV. The server answers `POST /match` with `{"titles": [...], "gog": "optional username"}`.
 
 # GOG Replay
 
