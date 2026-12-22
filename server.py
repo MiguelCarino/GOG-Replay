@@ -7,6 +7,7 @@ Settings for a hosted copy (all optional; the defaults are the local app at http
   GOG_REPLAY_GOG_CONNECTIONS  most requests to GOG at once, for every visitor together (default 8)
 """
 from encoder import encode
+from store import Catalog
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
 from contextlib import contextmanager
@@ -18,7 +19,7 @@ import json, os, re, signal, sys, time, mimetypes, threading
 
 root = Path(__file__).resolve().parent
 # The site's files, by the path they are served at: the guide at /, the Replay app at /replay/
-SITE = ('index.html','site.css','space.ttf','OFL.txt',
+SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js',
         *('replay/'+f for f in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','style.css','dusk.png')))
 pool = ThreadPoolExecutor(max_workers=4)
 cache = {}
@@ -154,6 +155,9 @@ def catalog(game_id):
                 modes=[t['name'] for t in info.get('features',[]) if re.search('player|co-op|multiplayer',t['name'],re.I)],
                 cover=source if source.startswith('https://images.gog-statics.com/') else '')
 
+# GOG's store catalog, copied daily, for /find (the Search page)
+store = Catalog(gog_open)
+
 def metadata(game_id):
     try:
         return game_id,catalog(game_id)
@@ -168,9 +172,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         path = url.path[1:] or 'index.html'
-        if path=='replay':
+        if path in ('replay','search'):
             self.send_response(301)
-            self.send_header('Location','/replay/'+('?'+url.query if url.query else ''))
+            self.send_header('Location','/'+path+'/'+('?'+url.query if url.query else ''))
             self.send_header('Content-Length','0')
             self.end_headers()
             return
@@ -191,6 +195,13 @@ class Handler(BaseHTTPRequestHandler):
                 body,mime,source = artwork(game_id,cover,query.get('scene')==['1'])
             except (OSError,KeyError,TypeError,ValueError):
                 return self.send_error(404)
+        elif path=='find':
+            query = parse_qs(url.query).get('q',[''])[0][:100]
+            try:
+                data = dict(store.status(), results=store.search(query))
+            except (OSError,ValueError,KeyError,TypeError,json.JSONDecodeError):
+                code, data = 502, dict(store.status(), error='GOG’s catalog could not be read. Try again soon.')
+            body, mime = json.dumps(data).encode(), 'application/json'
         elif path=='catalog':
             ids = parse_qs(url.query).get('ids',[''])[0].split(',')
             if len(ids)>50 or not all(re.fullmatch('[0-9]{1,16}',i) for i in ids):
@@ -231,4 +242,6 @@ if __name__=='__main__':
     # Stop at once on SIGTERM too (podman stop, systemctl stop), not only Ctrl+C
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     ThreadingHTTPServer.daemon_threads = True
+    if os.environ.get('GOG_REPLAY_CATALOG','1')!='0':
+        store.start()
     ThreadingHTTPServer((bind,port),Handler).serve_forever()

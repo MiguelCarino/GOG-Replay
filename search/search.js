@@ -1,0 +1,88 @@
+// Search GOG's catalog (the server's daily copy, /find) and point to the Dreamlist when a game isn't there.
+const $ = s => document.querySelector(s)
+const DREAMLIST = 'https://www.gog.com/dreamlist'
+const OS = {windows: 'Windows', osx: 'Mac', mac: 'Mac', linux: 'Linux'}
+const STATE = {'coming-soon': 'Coming soon', 'early-access': 'Early access'}
+let request, timer, shown = ''
+
+function el(tag, text, cls) {
+ const node = document.createElement(tag)
+ if (text != null) node.textContent = text
+ if (cls) node.className = cls
+ return node
+}
+function external(href, text, cls) {
+ const a = el('a', text, cls)
+ a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'
+ return a
+}
+function dreamlistLine(query, found) {
+ const p = $('#dreamlist')
+ p.replaceChildren()
+ if (found) {
+  p.append('Not the game you meant? It may not be on GOG yet: ', external(DREAMLIST, 'vote for it on the Dreamlist ↗'))
+  p.className = 'dreamlist'
+ } else {
+  p.append(el('strong', 'No GOG game matches “' + query + '”.'), el('span', 'If it isn’t on GOG yet, ask for it: the Dreamlist is where people vote for the games they want GOG to bring. Search for it there, or add it.'), external(DREAMLIST, 'Vote on the Dreamlist ↗', 'primary'))
+  p.className = 'dreamlist empty'
+ }
+}
+function card(g) {
+ const li = el('li'), a = external(g.url, null, 'result')
+ const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.style.visibility = 'hidden'
+ if (g.cover) img.src = g.cover.replace(/\.(jpg|png)$/, '_196.jpg')
+ const text = el('span', null, 'resultText')
+ const badges = [STATE[g.state] || ''].filter(Boolean)   // no "Pack": GOG files many base games (Cyberpunk 2077) as packs
+ const title = el('strong', g.title)
+ for (const b of badges) title.append(' ', el('small', b, 'badge'))
+ const meta = [g.release ? g.release.slice(0, 4) : '', (g.developers || []).join(', ')].filter(Boolean).join(' · ')
+ const os = [...new Set((g.os || []).map(o => OS[o] || o))].join(' · ')
+ text.append(title, el('span', meta || 'GOG'), el('span', [os, (g.genres || []).join(', ')].filter(Boolean).join('  ·  '), 'muted'), el('span', 'View on GOG ↗', 'go'))
+ a.append(img, text); li.append(a)
+ return li
+}
+function status(d) {
+ if (d.error) return d.error
+ if (!d.ready) return 'Searching GOG’s catalog directly while the daily copy loads' + (d.progress ? ' (' + d.progress + ')' : '') + '.'
+ const when = d.updated ? new Date(d.updated).toLocaleString('en-GB', {timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short'}) + ' UTC' : ''
+ return d.count.toLocaleString('en-US') + ' games and packs, copied from GOG’s catalog' + (when ? ' on ' + when : '') + '.'
+}
+async function search(query, push) {
+ query = query.trim()
+ if (query === shown) return
+ shown = query
+ const url = new URL(location.href)
+ if (query) url.searchParams.set('q', query); else url.searchParams.delete('q')
+ history[push ? 'pushState' : 'replaceState'](null, '', url)
+ if (!query) { $('#resultsBlock').hidden = true; return }
+ request?.abort(); request = new AbortController()
+ $('#status').textContent = 'Searching…'
+ try {
+  const response = await fetch('/find?q=' + encodeURIComponent(query), {signal: request.signal})
+  if (response.status === 429) throw Error('Too many searches in a row. Wait a moment and try again.')
+  const d = await response.json()
+  $('#status').textContent = status(d)
+  if (d.error) throw Error(d.error)
+  const results = d.results || []
+  $('#resultsTitle').textContent = results.length ? (results.length === 24 ? 'Top 24 matches' : results.length + (results.length === 1 ? ' match' : ' matches')) + ' for “' + query + '”' : 'Not on GOG'
+  $('#results').replaceChildren(...results.map(card))
+  dreamlistLine(query, results.length > 0)
+  $('#resultsBlock').hidden = false
+ } catch (e) {
+  if (e.name === 'AbortError') return
+  shown = ''
+  $('#status').textContent = e.message || 'Search failed. Try again.'
+ }
+}
+$('#find').onsubmit = e => { e.preventDefault(); clearTimeout(timer); search($('#q').value, true) }
+$('#q').oninput = () => { clearTimeout(timer); timer = setTimeout(() => search($('#q').value, false), 300) }
+function fromAddress() {
+ const q = new URL(location.href).searchParams.get('q') || ''
+ $('#q').value = q; shown = null; search(q, false)
+}
+window.onpopstate = fromAddress
+fromAddress()
+if (!$('#q').value) {
+ $('#q').focus()
+ fetch('/find?q=').then(r => r.json()).then(d => { if (!shown) $('#status').textContent = status(d) }).catch(() => {})
+}

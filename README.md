@@ -1,6 +1,10 @@
 # GOG Companion
 
-An unofficial fan site about GOG at https://gog.carino.systems: a short guide to what GOG offers (DRM-free games, offline installers, GOG Galaxy, the Preservation Program, the Dreamlist, refunds) with links to GOG's main pages, and tools for your own library. The guide is `index.html` and `site.css`. Game search and a Steam-to-GOG library check are planned. Not affiliated with GOG.
+An unofficial fan site about GOG at https://gog.carino.systems: a short guide to what GOG offers (DRM-free games, offline installers, GOG Galaxy, the Preservation Program, the Dreamlist, refunds) with links to GOG's main pages, and tools for your own library. The guide is `index.html` and `site.css`. A Steam-to-GOG library check is planned. Not affiliated with GOG.
+
+## Search
+
+`/search/` searches every game and pack in GOG's store. The server copies GOG's catalog once a day from the catalog API GOG's store pages use (`store.py`, about 8,650 products in 181 pages, a few minutes per copy, counted against the same limit on requests to GOG). Until the first copy is complete, a search asks GOG's catalog directly. Titles match without regard to case, accents, apostrophes, ™ and ®, a leading "The" or Roman numerals II to IX, and shorter titles and games with more GOG reviews come first. When nothing matches, the page explains the Dreamlist and links to it. Set `GOG_REPLAY_CATALOG=0` to skip the daily copy.
 
 # GOG Replay
 
