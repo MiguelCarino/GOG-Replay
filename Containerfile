@@ -1,4 +1,4 @@
-# GOG Replay as a container: the page, the GOG reader and FFmpeg for silent MP4, WebM and GIF exports.
+# GOG Companion as a container: the guide (/), GOG Replay (/replay/), the GOG reader and FFmpeg for its exports.
 #   podman build -t localhost/gog-replay .
 #   podman run -p 127.0.0.1:8114:8769 -e GOG_REPLAY_ORIGIN=https://gog.example.org localhost/gog-replay
 # Put a web server with HTTPS in front of it (see README.md, "Hosting a copy").
@@ -7,8 +7,8 @@ FROM docker.io/library/debian:trixie-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 ffmpeg ca-certificates \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/*
-COPY server.py encoder.py index.html app.js chapters.js export.js studio.js style.css chapters.css \
-     dusk.png space.ttf OFL.txt /app/
+COPY server.py encoder.py index.html site.css space.ttf OFL.txt /app/
+COPY replay/ /app/replay/
 USER 65534:65534
 # Renders write a temporary file: /tmp must be writable (a tmpfs when the container is read-only)
 ENV GOG_REPLAY_BIND=0.0.0.0 GOG_REPLAY_PORT=8769 PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp

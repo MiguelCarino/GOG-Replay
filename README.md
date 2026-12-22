@@ -1,6 +1,12 @@
+# GOG Companion
+
+An unofficial fan site about GOG at https://gog.carino.systems: a short guide to what GOG offers (DRM-free games, offline installers, GOG Galaxy, the Preservation Program, the Dreamlist, refunds) with links to GOG's main pages, and tools for your own library. The guide is `index.html` and `site.css`. Game search and a Steam-to-GOG library check are planned. Not affiliated with GOG.
+
 # GOG Replay
 
-Use it at https://gog.carino.systems, or run your own copy: `python3 -B server.py` from this directory using Python 3.10 or newer. On Windows use `py -B server.py`. Open http://127.0.0.1:8769 and leave the terminal running. Stop with Ctrl+C. An optional port number can follow server.py.
+GOG Replay is the site's first tool, at `/replay/` (its files are in `replay/`).
+
+Use it at https://gog.carino.systems/replay/, or run your own copy: `python3 -B server.py` from this directory using Python 3.10 or newer. On Windows use `py -B server.py`. Open http://127.0.0.1:8769 (the guide; Replay is at /replay/) and leave the terminal running. Stop with Ctrl+C. An optional port number can follow server.py.
 
 Enter up to five public GOG usernames or profile URLs. Select a player to view their replay. Shared games are matched by GOG ID among games with recorded time. Different editions can yield different matches. The samples use fictional statistics.
 

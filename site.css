@@ -1,0 +1,36 @@
+/* GOG Companion: the menu shared by every page, and the guide at /. Builds on replay/style.css. */
+.brand .tag{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#cca0ff;border:1px solid #cca0ff66;border-radius:999px;padding:3px 8px;margin-left:4px}
+.siteNav{display:flex;gap:6px;margin-left:auto;margin-right:18px}
+.siteNav a{color:#dccbe9;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px}
+.siteNav a[aria-current=page]{background:#cea2ff;color:#170d2d}
+.siteNav a:not([aria-current]):hover{background:#ffffff12}
+
+.guide main{display:flex;flex-direction:column;gap:56px;padding-bottom:60px}
+.guide .intro{max-width:620px;padding:20px 0 10px}
+.guide .intro p{font-size:19px;max-width:560px}
+.guide .actions.start{justify-content:flex-start;flex-wrap:wrap;gap:12px;margin-top:26px}
+.guide a.primary{text-decoration:none}
+.guide .ghost{color:#e0caff;text-decoration:none;padding:15px 18px;border:1px solid #ffffff2e;border-radius:9px;font-weight:700}
+.guide h2{font-size:clamp(28px,3vw,40px);letter-spacing:-.03em;margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.cards article{display:flex;flex-direction:column;gap:6px;background:#19152cdd;border:1px solid #4f386d;border-radius:16px;padding:20px 22px;backdrop-filter:blur(6px)}
+.cards h3{margin:0;font-size:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cards h3 small{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#ffce87;border:1px solid #ffce8766;border-radius:999px;padding:3px 8px}
+.cards p{margin:0;flex:1}
+.cards article>a{color:#deb8ff;text-decoration:none;font-weight:600;margin-top:8px;align-self:flex-start}
+.cards article>a.primary{color:#1b0c31;padding:11px 16px}
+.cards .ready{border-color:#cea2ff;background:linear-gradient(150deg,#392454e6,#19152cdd)}
+.links{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.links a{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 18px;border-radius:14px;background:#19152cdd;border:1px solid #ffffff1c;text-decoration:none;color:#faf7ff;height:100%}
+.links a:hover{border-color:#cea2ff}
+.links span{color:#c9bedb;font-size:14px}
+footer a{color:#dcbaff;text-decoration:none}
+footer a:hover{text-decoration:underline}
+@media(max-width:700px){
+ header{flex-wrap:wrap;gap:14px}
+ .siteNav{margin:0;order:3;width:100%}
+ .guide h1{font-size:64px}
+}
+.guide main>section{padding:clamp(20px,2.6vw,34px)}
+.guide main>section.intro{background:none;border:none;box-shadow:none;backdrop-filter:none;padding:20px 0 10px}
+footer a{display:inline}

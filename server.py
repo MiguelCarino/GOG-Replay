@@ -17,6 +17,9 @@ from concurrent.futures import ThreadPoolExecutor
 import json, os, re, signal, sys, time, mimetypes, threading
 
 root = Path(__file__).resolve().parent
+# The site's files, by the path they are served at: the guide at /, the Replay app at /replay/
+SITE = ('index.html','site.css','space.ttf','OFL.txt',
+        *('replay/'+f for f in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','style.css','dusk.png')))
 pool = ThreadPoolExecutor(max_workers=4)
 cache = {}
 # One cap on GOG requests for the whole server: a single /unlocks call can read 100 pages, and many visitors at
@@ -165,6 +168,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         path = url.path[1:] or 'index.html'
+        if path=='replay':
+            self.send_response(301)
+            self.send_header('Location','/replay/'+('?'+url.query if url.query else ''))
+            self.send_header('Content-Length','0')
+            self.end_headers()
+            return
+        if path.endswith('/'):
+            path += 'index.html'
         code = 200
         if path=='health':
             body, mime = b'ok', 'text/plain'
@@ -199,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 code, data = 400, dict(error=str(e))
             body, mime = json.dumps(data).encode(), 'application/json'
-        elif path in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','dusk.png','space.ttf','style.css','OFL.txt'):
+        elif path in SITE:
             body, mime = (root/path).read_bytes(), mimetypes.guess_type(path)[0]
         else:
             return self.send_error(404)
