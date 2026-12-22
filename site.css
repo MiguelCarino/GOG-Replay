@@ -1,5 +1,10 @@
 /* True GOG: the menu shared by every page, and the guide at /. Builds on replay/style.css. */
 .brand .tag{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#cca0ff;border:1px solid #cca0ff66;border-radius:999px;padding:3px 8px;margin-left:4px}
+/* The header: a solid bar across the whole window that stays at the top. Its band reaches the window's edges
+   through a shadow clipped to the sides, so the header itself stays aligned with the page's content. */
+body>header{position:sticky;top:0;z-index:30;padding:14px 0;background:#110c24f2;box-shadow:0 0 0 100vmax #110c24f2;clip-path:inset(0 -100vmax);border-bottom:1px solid #ffffff1f;backdrop-filter:blur(10px)}
+.guide .brand{font-size:27px;letter-spacing:-.5px}
+.guide .brand svg{width:44px}
 .siteNav{display:flex;gap:6px;margin-left:auto;margin-right:18px}
 .siteNav a{color:#dccbe9;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px}
 .siteNav a[aria-current=page]{background:#cea2ff;color:#170d2d}
@@ -38,7 +43,7 @@ footer a{display:inline}
 .search form{margin-top:8px;max-width:620px}
 .search form .primary{padding:12px 18px}
 .search #status{color:#c9bedb;font-size:14px;min-height:1.5em}
-.results{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.searchResults{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
 .result{display:flex;gap:14px;align-items:stretch;padding:12px;border-radius:14px;background:#19152cdd;border:1px solid #ffffff1c;text-decoration:none;color:#faf7ff;height:100%}
 .result:hover,.result:focus-visible{border-color:#cea2ff}
 .result img{width:84px;height:118px;object-fit:cover;border-radius:8px;flex:none;background:#2a2142}
@@ -140,3 +145,20 @@ footer a{display:inline}
 }
 main p a,main li a,.lead a{display:inline}
 .compare .tableScroll{overflow-x:auto;max-width:100%;scrollbar-color:#835caf #1a142e}
+/* Players' list flags */
+.badge.warn{color:#ffb478;border-color:#ffb47866}
+.flag{font-size:13px;color:#ffd2a8}
+.playersNote{color:#d6d0e7;font-size:14px;max-width:900px}
+.playersNote a{color:#deb8ff}
+.issues summary{cursor:pointer;font-size:14px;color:#ffd2a8;margin-top:4px}
+.issues ul{margin:6px 0 2px;padding-left:20px;font-size:14px;color:#d6d0e7;display:grid;gap:4px}
+.issues strong{color:#fff}
+
+/* More room: narrower side margins on the site's pages, and smaller page intros so content starts higher */
+body.guide{padding:0 clamp(16px,3vw,48px)}
+.guide main{padding-top:26px}
+.guide h1{font-size:clamp(44px,4.4vw,70px);margin:12px 0 14px}
+.guide .intro{max-width:880px;padding:0}
+.guide .intro p{max-width:760px;font-size:18px;margin:0 0 4px}
+.search h1{font-size:clamp(44px,4.4vw,70px)}
+@media(max-width:700px){.guide h1{font-size:44px}.guide .brand{font-size:21px}.guide .brand svg{width:34px}}

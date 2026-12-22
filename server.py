@@ -7,7 +7,7 @@ Settings for a hosted copy (all optional; the defaults are the local app at http
   GOG_REPLAY_GOG_CONNECTIONS  most requests to GOG at once, for every visitor together (default 8)
 """
 from encoder import encode
-from store import Catalog, core, norm
+from store import Catalog, PlayersList, core, norm
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
 from contextlib import contextmanager
@@ -157,6 +157,14 @@ def catalog(game_id):
 
 # GOG's store catalog, copied daily, for /find (the Search page)
 store = Catalog(gog_open)
+# The players' list of GOG versions that lag behind other stores, copied daily, for flags in Search and Check
+players_list = PlayersList(gog_open)
+
+def flagged(item):
+    """A catalog product as the site shows it, with the players' list issues for that game."""
+    out = {k: v for k, v in item.items() if k != 'key'}
+    out['issues'] = players_list.issues(item['key'] if 'key' in item else norm(item.get('title','')))
+    return out
 
 def metadata(game_id):
     try:
@@ -186,8 +194,9 @@ def check_list(titles, gog_user):
         status, game = store.match(title)
         owned = bool(game) and (game['id'] in owned_ids or core(game['key']) in owned_titles or core(norm(title)) in owned_titles)
         results.append(dict(input=title, status=status, owned=owned,
-                            game={k: game[k] for k in ('id','title','url','cover','release')} if game else None))
-    return dict(results=results, gog=gog, gogError=gog_error)
+                            game={k: game[k] for k in ('id','title','url','cover','release')} if game else None,
+                            issues=players_list.issues(game['key']) if game else []))
+    return dict(results=results, gog=gog, gogError=gog_error, players=players_list.status())
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -250,7 +259,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path=='find':
             query = parse_qs(url.query).get('q',[''])[0][:100]
             try:
-                data = dict(store.status(), results=store.search(query))
+                data = dict(store.status(), players=players_list.status(),
+                            results=[flagged(dict(r, key=norm(r['title']))) for r in store.search(query)])
             except (OSError,ValueError,KeyError,TypeError,json.JSONDecodeError):
                 code, data = 502, dict(store.status(), error='GOG’s catalog could not be read. Try again soon.')
             body, mime = json.dumps(data).encode(), 'application/json'
@@ -296,4 +306,6 @@ if __name__=='__main__':
     ThreadingHTTPServer.daemon_threads = True
     if os.environ.get('GOG_REPLAY_CATALOG','1')!='0':
         store.start()
+    if os.environ.get('GOG_REPLAY_PLAYERS_LIST','1')!='0':
+        players_list.start()
     ThreadingHTTPServer((bind,port),Handler).serve_forever()

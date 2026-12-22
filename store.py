@@ -164,3 +164,66 @@ class Catalog:
     def status(self):
         return dict(ready=bool(self.items), count=len(self.items), progress=self.progress,
                     updated=datetime.fromtimestamp(self.updated, timezone.utc).isoformat(timespec='minutes') if self.updated else '')
+
+
+SHEET = 'https://docs.google.com/spreadsheets/d/14haGnU2kcY6wV6ssBeyW6_mMk6kkVqZX-QvMKlgXGu0'
+# The spreadsheet's columns, and how the site names them
+KINDS = {'Missing Updates': 'Missing updates', 'Missing Languages': 'Missing languages',
+         'Missing Free DLC': 'Missing free DLC', 'Missing Paid DLC': 'Missing paid DLC',
+         'Missing Features': 'Missing features', 'Missing Soundtrack': 'Missing soundtrack', 'Other': 'Other',
+         'Missing Builds': 'Missing Linux or Mac build', 'Region Locking': 'Region locking'}
+
+
+class PlayersList:
+    """The players' public spreadsheet of games whose GOG versions fall short of other stores, copied daily as CSV.
+    A game matches by its normalised title, or by that title without edition words."""
+
+    def __init__(self, opener):
+        self.opener = opener
+        self.by_key, self.by_core, self.count, self.updated, self.fetched, self.error = {}, {}, 0, '', 0, ''
+
+    def refresh(self):
+        import csv, io
+        with self.opener(SHEET + '/export?format=csv&gid=0', 30) as r:
+            rows = list(csv.reader(io.StringIO(r.read(5_000_000).decode('utf-8', 'replace'))))
+        updated = ''
+        for i, row in enumerate(rows[:10]):          # the Stats block: "Last update:" with its date below
+            for j, cell in enumerate(row):
+                if cell.strip().lower().startswith('last update') and i + 1 < len(rows) and j < len(rows[i + 1]):
+                    updated = rows[i + 1][j].strip()
+        head = next(i for i, row in enumerate(rows) if row and row[0].strip() == 'Title')
+        cols = {name: rows[head].index(name) for name in KINDS if name in rows[head]}
+        by_key, by_core = {}, {}
+        for row in rows[head + 1:]:
+            title = row[0].strip() if row else ''
+            if not title:
+                continue
+            issues = [dict(kind=KINDS[name], text=row[c].strip()[:300])
+                      for name, c in cols.items() if c < len(row) and row[c].strip()]
+            if not issues:
+                continue
+            key = norm(title)
+            by_key[key] = issues
+            by_core.setdefault(core(key), issues)
+        if len(by_key) < 200:                          # a broken answer must not replace a good copy
+            raise ValueError(f'only {len(by_key)} games')
+        self.by_key, self.by_core, self.count, self.updated = by_key, by_core, len(by_key), updated
+        self.fetched, self.error = time.time(), ''
+
+    def issues(self, key):
+        return self.by_key.get(key) or self.by_core.get(core(key)) or []
+
+    def loop(self):
+        while True:
+            try:
+                self.refresh()
+                wait = DAY
+            except Exception as e:
+                self.error, wait = type(e).__name__, RETRY
+            time.sleep(wait)
+
+    def start(self):
+        threading.Thread(target=self.loop, daemon=True, name='players-list').start()
+
+    def status(self):
+        return dict(count=self.count, updated=self.updated, url=SHEET + '/edit?gid=0#gid=0')

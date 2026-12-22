@@ -37,7 +37,15 @@ function card(g) {
  for (const b of badges) title.append(' ', el('small', b, 'badge'))
  const meta = [g.release ? g.release.slice(0, 4) : '', (g.developers || []).join(', ')].filter(Boolean).join(' · ')
  const os = [...new Set((g.os || []).map(o => OS[o] || o))].join(' · ')
- text.append(title, el('span', meta || 'GOG'), el('span', [os, (g.genres || []).join(', ')].filter(Boolean).join('  ·  '), 'muted'), el('span', 'View on GOG ↗', 'go'))
+ text.append(title, el('span', meta || 'GOG'), el('span', [os, (g.genres || []).join(', ')].filter(Boolean).join('  ·  '), 'muted'))
+ if (g.issues?.length) {
+  // On the players' list of GOG versions that fall short of other stores: the kinds here, the details on hover
+  const flag = el('span', null, 'flag')
+  flag.append(el('small', 'Players’ list', 'badge warn'), ' ' + [...new Set(g.issues.map(i => i.kind))].join(', '))
+  a.title = 'On the players’ list:\n' + g.issues.map(i => i.kind + ': ' + i.text).join('\n')
+  text.append(flag)
+ }
+ text.append(el('span', 'View on GOG ↗', 'go'))
  a.append(img, text); li.append(a)
  return li
 }
@@ -67,6 +75,9 @@ async function search(query, push) {
   $('#resultsTitle').textContent = results.length ? (results.length === 24 ? 'Top 24 matches' : results.length + (results.length === 1 ? ' match' : ' matches')) + ' for “' + query + '”' : 'Not on GOG'
   $('#results').replaceChildren(...results.map(card))
   dreamlistLine(query, results.length > 0)
+  const flagged = results.filter(g => g.issues?.length).length, list = $('#playersNote')
+  list.replaceChildren()
+  if (flagged && d.players) list.append(el('small', 'Players’ list', 'badge warn'), ' ' + flagged + (flagged === 1 ? ' result is' : ' results are') + ' on the players’ list of GOG versions that fall short of other stores' + (d.players.updated ? ' (updated ' + d.players.updated + ')' : '') + '. Hover a result for details, or ', external(d.players.url, 'open the list ↗'), '.')
   $('#resultsBlock').hidden = false
  } catch (e) {
   if (e.name === 'AbortError') return

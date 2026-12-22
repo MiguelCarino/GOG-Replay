@@ -102,14 +102,22 @@ function row(r) {
   text.append(el('span', 'Not on GOG yet', 'muted'))
   li.append(text, external(DREAMLIST, 'Vote on the Dreamlist ↗', 'go'))
  }
+ if (r.issues?.length) {
+  // On the players' list of GOG versions that fall short of other stores: below the result's own lines
+  const details = el('details', null, 'issues')
+  const summary = el('summary'); summary.append(el('small', 'Players’ list', 'badge warn'), ' ' + [...new Set(r.issues.map(i => i.kind))].join(', '))
+  const ul = el('ul'); for (const i of r.issues) { const item = el('li'); item.append(el('strong', i.kind + ': '), i.text); ul.append(item) }
+  details.append(summary, ul); text.append(details)
+ }
  return li
 }
 function render() {
  const counts = Object.fromEntries(GROUPS.map(([k]) => [k, results.filter(r => r.status === k).length]))
  const owned = results.filter(r => r.owned).length
- const summary = $('#summary')
+ const listed = results.filter(r => r.status !== 'none' && r.issues?.length).length
+ const summary = $('#checkSummary')
  summary.replaceChildren()
- for (const [value, label] of [[counts.match, 'On GOG' + (owned ? ' · ' + owned + ' already yours' : '')], [counts.possible, 'Possible matches'], [counts.none, 'Not on GOG yet']]) {
+ for (const [value, label] of [[counts.match, 'On GOG' + (owned ? ' · ' + owned + ' already yours' : '')], [counts.possible, 'Possible matches'], [counts.none, 'Not on GOG yet'], [listed, 'On the players’ list']]) {
   const box = el('div'); box.append(el('strong', value.toLocaleString('en-US')), el('small', label)); summary.append(box)
  }
  const filters = $('#filters')
@@ -140,6 +148,8 @@ $('#checkForm').onsubmit = async e => {
   if (!response.ok) throw Error(d.error || 'The check failed. Try again.')
   results = d.results; filter = 'all'
   $('#gogNote').textContent = d.gogError || (d.gog ? 'Ownership from ' + d.gog.name + '’s public GOG library (' + d.gog.count.toLocaleString('en-US') + ' games). Different editions can count as the same game.' : '')
+  const note = $('#playersNote'); note.replaceChildren()
+  if (d.players?.count) note.append(el('small', 'Players’ list', 'badge warn'), ' marks games on the players’ list of GOG versions that fall short of other stores' + (d.players.updated ? ' (updated ' + d.players.updated + ')' : '') + '. Open a mark for details, or ', external(d.players.url, 'open the list ↗'), '.')
   $('#status').textContent = 'Checked against ' + d.count.toLocaleString('en-US') + ' GOG games and packs.'
   render()
   $('#resultsBlock').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
@@ -150,8 +160,8 @@ $('#checkForm').onsubmit = async e => {
 $('#export').onclick = () => {
  const label = {match: 'On GOG', possible: 'Possible match', none: 'Not on GOG'}
  const cell = v => /[",\n]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v
- const lines = [['Your title', 'Result', 'GOG title', 'GOG link', 'In your GOG library'].join(',')]
- for (const r of results) lines.push([r.input, label[r.status], r.game?.title || '', r.game?.url || (r.status === 'none' ? DREAMLIST : ''), r.owned ? 'Yes' : ''].map(cell).join(','))
+ const lines = [['Your title', 'Result', 'GOG title', 'GOG link', 'In your GOG library', 'Players’ list issues'].join(',')]
+ for (const r of results) lines.push([r.input, label[r.status], r.game?.title || '', r.game?.url || (r.status === 'none' ? DREAMLIST : ''), r.owned ? 'Yes' : '', (r.issues || []).map(i => i.kind + ': ' + i.text).join(' | ')].map(cell).join(','))
  const a = el('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv'}))
  a.download = 'games-on-GOG.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
