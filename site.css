@@ -1,4 +1,4 @@
-/* GOG Companion: the menu shared by every page, and the guide at /. Builds on replay/style.css. */
+/* True GOG: the menu shared by every page, and the guide at /. Builds on replay/style.css. */
 .brand .tag{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#cca0ff;border:1px solid #cca0ff66;border-radius:999px;padding:3px 8px;margin-left:4px}
 .siteNav{display:flex;gap:6px;margin-left:auto;margin-right:18px}
 .siteNav a{color:#dccbe9;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px}
@@ -107,3 +107,36 @@ footer a{display:inline}
 .bars li{display:grid;grid-template-columns:minmax(150px,230px) 1fr;align-items:center;gap:12px;font-size:14px}
 .bars li b{position:relative;display:block;height:22px;line-height:22px;padding-left:8px;color:#170d2d;font-size:13px;width:calc(var(--n) / 454 * 100%);min-width:34px;border-radius:6px;background:linear-gradient(90deg,#ffb478,#ffce87)}
 @media(max-width:560px){.bars li{grid-template-columns:1fr;gap:3px}}
+/* Compare */
+.guide .lead a,.takeaway a{color:#deb8ff}
+.versus{display:grid;gap:6px}
+.vsHead,.vsRow{display:grid;grid-template-columns:minmax(110px,170px) 1fr 1fr;gap:12px;align-items:start}
+.vsHead strong{font-size:20px;padding:0 14px}
+.vsHead .gog{color:#cea2ff}
+.vsRow{padding:12px 0;border-top:1px solid #ffffff18}
+.vsRow>span{font-weight:700;color:#fff;padding-top:12px}
+.vsRow p{margin:0;padding:12px 14px;border-radius:12px;background:#19152cdd;border:1px solid #ffffff14;color:#d6d0e7}
+.vsRow p.gog{border-color:#cea2ff66;background:linear-gradient(150deg,#2c1f44e6,#19152cdd)}
+.takeaway{margin-top:18px;max-width:900px}
+.stores{border-collapse:separate;border-spacing:0;min-width:980px;font-size:14px}
+.stores th,.stores td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff18;line-height:1.45}
+.stores thead th{color:#fff;font-size:15px;border-bottom:2px solid #ffffff2e}
+.stores tbody th{color:#fff;position:sticky;left:0;background:#19142e;min-width:150px}
+.stores .gog{background:#2c1f44;color:#fff}
+.stores thead .gog{color:#cea2ff}
+.stores td.yes{box-shadow:inset 3px 0 #7ee0b0}
+.stores td.no{box-shadow:inset 3px 0 #ff9d8a}
+.compare .note{font-size:13px;color:#a99dbd;max-width:900px}
+.sources summary{cursor:pointer;color:#deb8ff;font-weight:600}
+.sources ul{color:#c9bedb;font-size:14px;line-height:1.7}
+.sources a{color:#deb8ff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:760px){
+ .vsHead{display:none}
+ .vsRow{grid-template-columns:1fr 1fr}
+ .vsRow>span{grid-column:1/-1;padding-top:0}
+ .vsRow p.gog:before{content:"GOG";display:block;font-size:11px;letter-spacing:1.5px;color:#cea2ff;font-weight:700;margin-bottom:4px}
+ .vsRow p:not(.gog):before{content:"STEAM";display:block;font-size:11px;letter-spacing:1.5px;color:#bfb0d1;font-weight:700;margin-bottom:4px}
+}
+main p a,main li a,.lead a{display:inline}
+.compare .tableScroll{overflow-x:auto;max-width:100%;scrollbar-color:#835caf #1a142e}

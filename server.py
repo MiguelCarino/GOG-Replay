@@ -19,7 +19,7 @@ import json, os, re, signal, sys, time, mimetypes, threading
 
 root = Path(__file__).resolve().parent
 # The site's files, by the path they are served at: the guide at /, the Replay app at /replay/
-SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js','check/index.html','check/check.js',
+SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js','check/index.html','check/check.js','compare/index.html',
         *('replay/'+f for f in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','style.css','dusk.png')))
 pool = ThreadPoolExecutor(max_workers=4)
 cache = {}
@@ -224,7 +224,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         path = url.path[1:] or 'index.html'
-        if path in ('replay','search','check'):
+        if path in ('replay','search','check','compare'):
             self.send_response(301)
             self.send_header('Location','/'+path+'/'+('?'+url.query if url.query else ''))
             self.send_header('Content-Length','0')

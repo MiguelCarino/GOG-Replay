@@ -1,6 +1,6 @@
-# GOG Companion
+# True GOG
 
-An unofficial fan site about GOG at https://gog.carino.systems: a short guide to what GOG offers (DRM-free games, offline installers, GOG Galaxy, the Preservation Program, the Dreamlist, refunds) with links to GOG's main pages, and tools for your own library. The guide also weighs GOG's strengths against its gaps, including games whose GOG versions lag behind other stores, with counts from the players' public spreadsheet (the figures are written into the page with their date; update them from the spreadsheet's Stats row). The guide is `index.html` and `site.css`. Not affiliated with GOG.
+An unofficial fan site about GOG at https://gog.carino.systems: a short guide to what GOG offers (DRM-free games, offline installers, GOG Galaxy, the Preservation Program, the Dreamlist, refunds) with links to GOG's main pages, and tools for your own library. The guide also weighs GOG's strengths against its gaps, including games whose GOG versions lag behind other stores, with counts from the players' public spreadsheet. `/compare/` compares GOG with Steam first, then the Epic Games Store, the Microsoft Store and Xbox app, itch.io and the publishers' launchers (DRM, installers, refunds, launcher platforms, subscriptions), from the stores' own pages as checked on 22 December 2026 (the figures are written into the page with their date; update them from the spreadsheet's Stats row). The guide is `index.html` and `site.css`. Not affiliated with GOG.
 
 ## Search
 
