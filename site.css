@@ -308,3 +308,6 @@ body.guide{padding:0 clamp(16px,3vw,48px)}
 .tracker .bars li b{height:18px;line-height:18px;font-size:12px}
 .tracker .bars li{font-size:13.5px}
 @media(max-width:560px){.heroSide .toolTiles{grid-template-columns:1fr 1fr}.toolTiles span{font-size:13px}}
+/* Secondary buttons: a light purple tint, so they read as buttons next to the primary one */
+.guide .ghost,.ghostButton,.chips a,:is(.check,.stats) .viewSwitch button[aria-pressed=false],.toolTiles a{background:#2b1d47e6;border-color:#cea2ff59;color:#ecd9ff}
+.guide .ghost:hover,.ghostButton:hover,.chips a:hover,:is(.check,.stats) .viewSwitch button[aria-pressed=false]:hover,.toolTiles a:hover{background:#3a2760;border-color:#cea2ff}
