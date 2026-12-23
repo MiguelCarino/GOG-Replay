@@ -5,9 +5,10 @@ Settings for a hosted copy (all optional; the defaults are the local app at http
   GOG_REPLAY_PORT    port (default 8769; a port number after server.py wins)
   GOG_REPLAY_ORIGIN  the public address, e.g. https://gog.example.org: exports are accepted from it too
   GOG_REPLAY_GOG_CONNECTIONS  most requests to GOG at once, for every visitor together (default 8)
+  GOG_REPLAY_CATALOG, GOG_REPLAY_PLAYERS_LIST, GOG_REPLAY_EXTRAS  0 skips that daily copy (default 1)
 """
 from encoder import encode
-from store import Catalog, PlayersList, core, norm, stats
+from store import Catalog, Extras, PlayersList, core, norm, public, stats
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
 from contextlib import contextmanager
@@ -15,7 +16,7 @@ from urllib.error import HTTPError
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from concurrent.futures import ThreadPoolExecutor
-import json, os, re, signal, sys, time, mimetypes, threading
+import hashlib, json, os, re, signal, sys, time, mimetypes, threading
 
 root = Path(__file__).resolve().parent
 # The site's files, by the path they are served at: the guide at /, the Replay app at /replay/
@@ -29,8 +30,8 @@ gog_slots = threading.BoundedSemaphore(max(1,int(os.environ.get('GOG_REPLAY_GOG_
 agent = 'GOG-Replay/1.0 (+'+(os.environ.get('GOG_REPLAY_ORIGIN') or 'https://github.com/MiguelCarino/GOG-Replay')+')'
 
 @contextmanager
-def gog_open(url, timeout):
-    with gog_slots, urlopen(Request(url,headers={'User-Agent':agent}),timeout=timeout) as response:
+def gog_open(url, timeout, headers=None):
+    with gog_slots, urlopen(Request(url,headers={**(headers or {}),'User-Agent':agent}),timeout=timeout) as response:
         yield response
 
 def username(value):
@@ -159,21 +160,28 @@ def catalog(game_id):
 store = Catalog(gog_open)
 # The players' list of GOG versions that lag behind other stores, copied daily, for flags in Search (one game or a list)
 players_list = PlayersList(gog_open)
+# Figures from GOG beyond the catalog (DLC count, bestsellers, Dreamlist, languages, countries), for Stats only
+extras = Extras(gog_open, store)
 
 def flagged(item):
     """A catalog product as the site shows it, with the players' list issues for that game."""
-    out = {k: v for k, v in item.items() if k != 'key'}
+    out = public(item)
     out['issues'] = players_list.issues(item['key'] if 'key' in item else norm(item.get('title','')))
     return out
 
 ranking_cache = {}
+ranking_lock = threading.Lock()
 def rankings():
-    """The Stats page's figures, worked out again only when the catalog or the players' list copy changes."""
-    stamp = (store.updated, players_list.fetched)
-    if ranking_cache.get('stamp') != stamp:
-        data = dict(stats(store.items, players_list.issues), catalog=store.status(), players=players_list.status())
-        ranking_cache.update(stamp=stamp, body=json.dumps(data, separators=(',',':')).encode())
-    return ranking_cache['body']
+    """The Stats page's figures and their ETag, worked out again only when the catalog, the players' list or the
+    extras change."""
+    with ranking_lock:
+        stamp = (store.updated, players_list.fetched, extras.updated)
+        if ranking_cache.get('stamp') != stamp:
+            data = dict(stats(store.items, players_list.issues, store.asof(), dict(extras.data, dates=extras.dates)),
+                        catalog=store.status(), players=players_list.status())
+            body = json.dumps(data, separators=(',',':')).encode()
+            ranking_cache.update(stamp=stamp, body=body, etag='"'+hashlib.sha256(body).hexdigest()[:20]+'"')
+        return ranking_cache['body'], ranking_cache['etag']
 
 def metadata(game_id):
     try:
@@ -284,7 +292,19 @@ class Handler(BaseHTTPRequestHandler):
             if not store.items:
                 code, body = 503, json.dumps(dict(store.status(), error='GOG’s catalog is still being copied. Try again in a few minutes.')).encode()
             else:
-                body = rankings()
+                try:
+                    body, etag = rankings()
+                except Exception as e:    # a figure that can't be worked out must not drop the connection
+                    sys.stderr.write(f'rankings: {type(e).__name__}: {e}\n')
+                    code, body = 500, json.dumps(dict(store.status(), error='The figures could not be worked out.')).encode()
+            if code==200:
+                # A repeat visit costs nothing while the figures stand (W/: a proxy that compresses weakens the tag)
+                if etag in [t.strip().removeprefix('W/') for t in self.headers.get('If-None-Match','').split(',')]:
+                    self.send_response(304)
+                    self.send_header('ETag',etag)
+                    self.send_header('Cache-Control','no-cache')
+                    self.end_headers()
+                    return
             mime = 'application/json'
         elif path=='catalog':
             ids = parse_qs(url.query).get('ids',[''])[0].split(',')
@@ -315,7 +335,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type',mime)
         self.send_header('Content-Length',str(len(body)))
         self.send_header('Referrer-Policy','no-referrer')
-        self.send_header('Cache-Control','no-store')
+        if path=='rankings' and code==200:
+            self.send_header('ETag',etag)
+            self.send_header('Cache-Control','no-cache')
+        else:
+            self.send_header('Cache-Control','no-store')
         self.end_headers()
         self.wfile.write(body)
 
@@ -330,4 +354,6 @@ if __name__=='__main__':
         store.start()
     if os.environ.get('GOG_REPLAY_PLAYERS_LIST','1')!='0':
         players_list.start()
+    if os.environ.get('GOG_REPLAY_CATALOG','1')!='0' and os.environ.get('GOG_REPLAY_EXTRAS','1')!='0':
+        extras.start()
     ThreadingHTTPServer((bind,port),Handler).serve_forever()

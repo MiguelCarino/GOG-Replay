@@ -253,42 +253,208 @@ body.guide{padding:0 clamp(16px,3vw,48px)}
 @media(max-width:980px){.guide main>section.compareIntro{grid-template-columns:1fr}}
 @media(max-width:560px){.picks{grid-template-columns:1fr}}
 .toolTiles a:last-child:nth-child(odd){grid-column:1/-1}
-/* Stats */
-.guide main>section.statsHero{background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,44px);align-items:center}
-.statsHero .intro p{font-size:17px;margin:0 0 8px}
-.statsHero .intro a{color:#deb8ff}
-.statsHero #status{color:#c9bedb;font-size:13px}
-.stats .metricGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin:0}
-.stats .metricGrid>div{padding:10px 14px;border-radius:12px}
+/* Stats: hero, a section index that sticks under the header, unboxed sections whose panels hold small hand-made
+   charts (HTML columns, SVG lines, bars), game cards and the Companies table. --head is the header's height (stats.js). */
+.guide.stats main{gap:30px}
+/* A darker veil over the scene: takeaways sit outside the panels and must read on any part of it */
+body.stats:before{background:linear-gradient(90deg,#100c26fa,#120d29f2 45%,#140e2be0)}
+.guide.stats main>section.statsHero{background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,44px);align-items:center}
+.stats .statsHero .intro p{font-size:17px;margin:0 0 8px}
+.stats .statsHero .intro a{color:#deb8ff}
+.stats .statsHero #status{color:#c9bedb;font-size:13px}
+.stats .metricGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.stats .metricGrid>div{padding:10px 14px;border-radius:12px;min-width:0}
 .stats .metricGrid strong{font-size:26px}
-.stats .metricGrid span{font-size:13px;color:#d6d0e7}
-.statsBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:16px;align-items:start}
-.statsBody>section{background:#19152cdd;border:1px solid #4f386d;border-radius:18px;padding:clamp(14px,1.6vw,22px);backdrop-filter:blur(6px);min-width:0}
-.stats .actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.stats h2{margin:0}
-.stats .viewSwitch{margin:0}
-.stats .viewSwitch button{padding:7px 13px;font-size:14px}
-.rankBar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
-.rankBar input{padding:8px 12px;border-radius:9px;background:#120e20;border:1px solid #ffffff2e;color:#fff;font:inherit;font-size:14px;min-width:min(100%,220px)}
-.stats .note{font-size:13px;color:#a99dbd;margin:4px 0 10px}
+.stats .metricGrid span{display:block;font-size:13px;color:#d6d0e7;line-height:1.35}
+.stats .metricGrid small{display:block;font-size:12px;color:#b9aecb;margin-top:3px;line-height:1.35}
+.stats .metricGrid .spark{display:flex;align-items:flex-end;gap:1px;height:18px;margin-top:5px}
+.stats .spark i{flex:1;height:var(--h);min-height:1px;background:#cea2ff;border-radius:1px 1px 0 0}
+.stats .spark i.soFar,.stats .cols>i.soFar{background:repeating-linear-gradient(135deg,var(--c,#cea2ff) 0 2px,#cea2ff33 2px 5px);box-shadow:inset 0 0 0 1px var(--c,#cea2ff)}
+/* The index strip */
+.stats .statsIndex{position:sticky;top:var(--head,64px);z-index:20;display:flex;align-items:center;gap:8px 14px;padding:8px 0;margin:-10px 0 -6px;background:#110c24f2;box-shadow:0 0 0 100vmax #110c24f2;clip-path:inset(0 -100vmax);border-bottom:1px solid #ffffff14}
+.stats .statsIndex ul{list-style:none;margin:0;padding:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.stats .statsIndex ul::-webkit-scrollbar{display:none}
+.stats .statsIndex a{display:block;white-space:nowrap;padding:6px 11px;border-radius:999px;color:#dccbe9;text-decoration:none;font-size:14px;font-weight:600}
+.stats .statsIndex a:hover{background:#ffffff12}
+.stats .statsIndex a[aria-current]{background:#2b1d47;box-shadow:inset 0 0 0 1px #cea2ff99;color:#fff}
+.stats .statsIndex .viewSwitch{margin:0;flex:none;gap:4px}
+.stats .statsIndex .viewSwitch button{padding:5px 11px;font-size:13px}
+/* Links, the hash and keyboard focus all scroll clear of the header and the index strip (--head is set on the root) */
+html:has(>body.stats){scroll-padding-top:calc(var(--head,64px) + 60px)}
+.stats .statSection,.stats .sources,.stats .panel,.stats .makeup,.stats .priceTiles{scroll-margin-top:6px}
+/* Sections without a box; the panels are the cards */
+.guide.stats main>section.statSection{background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;margin:0}
+.stats .sectionHead{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap;margin-bottom:10px}
+.stats .sectionHead h2{margin:0}
+.stats .takeaway{margin:0;font-size:15px;color:#d6d0e7;max-width:900px;line-height:1.45}
+.stats .sectionLine{margin:-2px 0 10px;font-size:14px;color:#d6d0e7;max-width:1000px}
+.stats .sectionLine a{color:#deb8ff}
+.stats .panels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px}
+.stats .panels.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+/* Panels: opaque, no backdrop blur (twenty blurred boxes over the fixed scene are slow on phones) */
+.stats .panel{margin:0;min-width:0;background:#19152cf0;border:1px solid #4f386d;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.stats .panel.wide{grid-column:1/-1}
+.stats .panel.span2{grid-column:span 2}
+.stats .panelHead{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.stats .panelHead h3{margin:0;font-size:16px;color:#fff;letter-spacing:-.01em}
+.stats .panelHead h3 small{font-size:12px;font-weight:400;color:#a99dbd;white-space:nowrap}
+.stats .panel .viewSwitch{margin:0;gap:4px}
+.stats .panel .viewSwitch button{padding:4px 10px;font-size:12.5px}
+.stats .readout:empty{display:none}
+.stats .readout{margin:0;font-size:13px;color:#c9bedb;font-variant-numeric:tabular-nums;min-height:2.8em;line-height:1.4}
+.stats .readout strong{color:#fff}
+.stats .note{font-size:12.5px;color:#a99dbd;margin:0;line-height:1.45}
+.stats .note a,.stats .concentration a,.stats .factList a{color:#deb8ff;display:inline}
+.stats .notes{display:flex;flex-direction:column;gap:4px;margin-top:auto}
+.stats .notes:empty{display:none}
+.stats .figLabel{margin:6px 0 0;font-size:12.5px;color:#c9bedb}
+.stats .legend{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0;padding:0;list-style:none;font-size:12.5px;color:#c9bedb}
+.stats .legend li:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.stats .legend li.hatch:before{background:repeating-linear-gradient(135deg,var(--c) 0 2px,transparent 2px 4px);box-shadow:inset 0 0 0 1px var(--c)}
+.stats .legend li.line:before{border-radius:50%;background:#19152c;box-shadow:inset 0 0 0 2px #cea2ff}
+/* Columns: one per year or bin, HTML so labels never stretch; stacked columns hold <b> segments with 2px gaps */
+.stats .chart{position:relative;height:120px;border-bottom:1px solid #ffffff30;background:linear-gradient(#ffffff12 1px,transparent 1px) 0 0/100% 50%;touch-action:pan-y;margin-top:4px}
+.stats .cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
+.stats .cols>i{flex:1;min-width:0;height:var(--h);min-height:1px;background:var(--c,#cea2ff);border-radius:3px 3px 0 0;display:flex;flex-direction:column-reverse;gap:2px;overflow:hidden;position:relative}
+.stats .cols>i.stacked{background:none;border-radius:2px}
+.stats .cols>i>b{display:block;flex:0 1 var(--h);min-height:0;background:var(--c);font:inherit}
+.stats .cols>i>b.hatch{background:repeating-linear-gradient(135deg,var(--c) 0 2px,#cea2ff40 2px 5px)}
+.stats .cols>i.stacked.soFar:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,#19152cb0 0 2px,transparent 2px 6px)}
+.stats .cols>i.on{filter:brightness(1.25)}
+.stats .chart .rule{position:absolute;top:0;bottom:0;width:1px;background:#ffffffb0;pointer-events:none;left:var(--x)}
+.stats .ticks{position:relative;height:16px;font-size:11.5px;color:#a99dbd;font-variant-numeric:tabular-nums}
+.stats .ticks span{position:absolute;left:var(--x);transform:translateX(-50%);white-space:nowrap}
+.stats .ticks span.first{left:0;transform:none}
+.stats .ticks span.last{left:auto;right:0;transform:none}
+.stats .chart.withEnds,.stats .chart.withEnds+.ticks{margin-right:54px}
+.stats .yMax{position:absolute;top:-1px;left:0;font-size:11px;color:#a99dbd;background:#19152cf0;padding-right:4px;line-height:1;pointer-events:none}
+/* Lines: SVG stretched to the box, strokes kept 2px whatever the stretch; end labels are HTML */
+.stats .chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stats .chart path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.stats .chart path.dash{stroke-dasharray:4 3}
+.stats .chart .end{position:absolute;left:100%;margin-left:6px;transform:translateY(-50%);top:var(--y);font-size:12px;white-space:nowrap;font-weight:600}
+/* Ranked bars: a label, a bar as a share of the largest, a value */
+.stats .hbars{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.stats .hbars li{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;align-items:center;gap:8px;font-size:13.5px}
+.stats .hbars span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e7def3}
+.stats .hbars>li>i{height:12px;width:var(--p);min-width:2px;border-radius:0 4px 4px 0;background:var(--c,#cea2ff)}
+.stats .hbars small{font-variant-numeric:tabular-nums;color:#c9bedb;font-size:12.5px;min-width:3.2em;text-align:right}
+.stats .hbars.cols3{grid-auto-flow:column;grid-template-rows:repeat(10,auto);grid-template-columns:repeat(3,minmax(0,1fr));column-gap:22px}
+/* Dots on a shared scale, for medians */
+.stats .dots>li>i{position:relative;width:auto;height:12px;background:linear-gradient(#ffffff1c,#ffffff1c) 0 50%/100% 1px no-repeat;border-radius:0}
+.stats .dots>li>i:after{content:"";position:absolute;top:1px;left:calc(var(--p) - 5px);width:10px;height:10px;border-radius:50%;background:#cea2ff;box-shadow:0 0 0 2px #19152c}
+/* Bars either side of a centre (gaps to the US, price ratios) */
+.stats .diverge>li>i{position:relative;height:12px;background:linear-gradient(#ffffff55,#ffffff55) 50% 0/1px 100% no-repeat}
+.stats .diverge>li>i>b{position:absolute;top:1px;bottom:1px;background:#cea2ff;border-radius:2px}
+.stats .diverge li.muted span,.stats .diverge li.muted small{color:#a99dbd}
+.stats .diverge li.muted b{background:#8d7aa8}
+/* Dumbbells: two shares per genre on one scale */
+.stats .dumbbell{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.stats .dumbbell li{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;align-items:center;gap:8px;font-size:13.5px}
+.stats .dumbbell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e7def3}
+.stats .dumbbell i{position:relative;height:12px;background:linear-gradient(#ffffff1c,#ffffff1c) 0 50%/100% 1px no-repeat}
+.stats .dumbbell b{position:absolute;top:5px;height:2px;background:#cea2ff80;font:inherit}
+.stats .dumbbell u{position:absolute;top:1px;width:10px;height:10px;margin-left:-5px;border-radius:50%}
+.stats .dumbbell u.then{background:#19152c;box-shadow:inset 0 0 0 2px #cea2ff}
+.stats .dumbbell u.now{background:#cea2ff}
+.stats .dumbbell small{font-variant-numeric:tabular-nums;color:#c9bedb;font-size:12.5px;white-space:nowrap}
+/* Part of a whole: one bar of segments, the legend carrying the numbers */
+.stats .stackBox{display:flex;flex-direction:column;gap:6px}
+.stats .stack{display:flex;gap:2px;height:16px}
+.stats .stack i{width:var(--p);min-width:2px;background:var(--c);flex:none}
+.stats .stack i:first-child{border-radius:4px 0 0 4px}.stats .stack i:last-child{border-radius:0 4px 4px 0}
+.stats .makeup{margin:0 0 10px;display:flex;flex-direction:column;gap:6px;max-width:1000px}
+/* Paired columns (business): revenue and operating profit on one scale with a zero line */
+.stats .chart.pairs{height:150px;background:linear-gradient(#ffffff55,#ffffff55) 0 var(--zero)/100% 1px no-repeat;border-bottom:none}
+.stats .pairCols{position:absolute;inset:0;display:flex;gap:6px}
+.stats .pairCols>i{flex:1;position:relative;min-width:0}
+.stats .pairCols b{position:absolute;width:46%;font:inherit}
+.stats .pairCols b.rev{left:2%;background:#cea2ff;border-radius:2px 2px 0 0}
+.stats .pairCols b.op{right:2%;background:#8cc8ff;border-radius:2px}
+.stats .pairCols>i.soFar{margin-left:10px}
+.stats .pairCols>i.soFar b.rev{background:repeating-linear-gradient(135deg,#cea2ff 0 2px,#cea2ff40 2px 5px);box-shadow:inset 0 0 0 1px #cea2ff}
+.stats .pairCols>i.soFar b.op{background:repeating-linear-gradient(135deg,#8cc8ff 0 2px,#8cc8ff40 2px 5px);box-shadow:inset 0 0 0 1px #8cc8ff}
+.stats .factList{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13.5px;color:#d6d0e7;line-height:1.45}
+/* Tables: built only when Tables is first pressed; each panel's chart swaps for its table */
+.stats .mini{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.stats .mini th,.stats .mini td{padding:3px 8px;text-align:right;border-bottom:1px solid #ffffff12;white-space:nowrap}
+.stats .mini :is(th,td):first-child{text-align:left}
+.stats .mini :is(td,th).txt{text-align:left}
+.stats .mini thead th{color:#c9bedb;font-weight:600;font-size:12px;position:sticky;top:0;background:#19152c}
+.stats .mini tbody th{color:#fff;font-weight:600}
+.stats .panel .tableScroll{overflow:auto;max-height:340px;scrollbar-color:#835caf #1a142e}
+.stats .tableCaption{margin:4px 0 0;font-size:12.5px;color:#c9bedb}
+.stats.tables .panel.hasTable>.figure,.stats:not(.tables) .panel>.asTable{display:none}
+.stats .asTable{display:flex;flex-direction:column;gap:6px}
+/* Game lists inside panels: the compact Search cards */
+.stats .panel .searchResults{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px}
+.stats .panel.wide .searchResults{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+/* Every word of a card shows: the year, the deal and the players' list kinds wrap instead of being cut */
+.stats .resultText .meta,.stats .resultText .flag{white-space:normal;overflow:visible}
+.stats .resultText .flag .badge{font-size:9.5px;padding:1px 6px;margin-right:2px}
+.stats .panel .result img{width:42px;height:59px}
+.stats .panel .resultText strong{font-size:14px}
+.stats .resultText .extra{color:#deb8ff}
+.stats .showAll{display:none;margin-top:6px;padding:7px 12px;font-size:13px}
+/* Prices: four small tiles under the heading */
+.stats .priceTiles{margin:0 0 10px}
+.stats .priceTiles strong{font-size:22px}
+/* Companies */
+.stats .concentration{margin:0 0 10px;padding-left:18px;display:grid;gap:3px;font-size:14px;color:#d6d0e7;max-width:1000px;line-height:1.45}
+.stats .companies .actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.stats .rankBar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:2px 0}
+.stats .rankBar input{flex:0 1 280px;padding:8px 12px;border-radius:9px;background:#120e20;border:1px solid #ffffff2e;color:#fff;font:inherit;font-size:14px;min-width:min(100%,220px)}
 .stats .tableScroll{overflow-x:auto;max-width:100%;scrollbar-color:#835caf #1a142e}
-.rank{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
-.rank th,.rank td{padding:6px 10px;text-align:left;border-bottom:1px solid #ffffff14;white-space:nowrap}
-.rank thead th{color:#c9bedb;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
-.rank tbody th{color:#fff;font-weight:600;max-width:240px;overflow:hidden;text-overflow:ellipsis}
-.rank .num{font-variant-numeric:tabular-nums;color:#d6d0e7}
-.rank td small{color:#a99dbd}
-.rank td a{color:#deb8ff;text-decoration:none;display:inline-block;max-width:230px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
-.flagCell{min-width:110px}
-.flagCell i{display:block;height:3px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#ffb08a var(--w),#ffffff14 var(--w))}
-.stats #more{margin-top:10px}
-.topGames{grid-template-columns:1fr}
+.stats .rank{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+.stats .rank th,.stats .rank td{padding:6px 10px;text-align:left;border-bottom:1px solid #ffffff14;white-space:nowrap}
+.stats .rank thead th{color:#c9bedb;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.stats .rank tbody th{color:#fff;font-weight:600;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.stats .rank .num{font-variant-numeric:tabular-nums;color:#d6d0e7}
+.stats .rank td small{color:#a99dbd}
+.stats .rank td a{color:#deb8ff;text-decoration:none;display:inline-block;max-width:230px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.stats .flagCell{min-width:110px}
+.stats .flagCell i{display:block;height:3px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#ffb478 var(--w),#ffffff14 var(--w))}
+.stats #more{margin:4px 0 0;align-self:flex-start}
+.stats .companies .tableScroll{max-height:none}
 .stats .sources{margin-top:0}
 .stats .sources ul{max-width:900px}
-@media(max-width:1100px){.statsBody{grid-template-columns:1fr}.topGames{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}}
-@media(max-width:980px){.guide main>section.statsHero{grid-template-columns:1fr}}
-.topGames .result img{width:42px;height:59px}
-.topGames .resultText strong{font-size:14px}
+.stats .sources li a{display:inline}
+/* Two columns: a panel that would sit alone beside an empty half row takes the whole row */
+@media(max-width:1100px){
+ .stats .panels:not(.two)>.panel:not(.wide):not(.span2):nth-child(odd):is(:last-child,:has(+.wide)),
+ .stats .panels>.panel.span2+.panel:not(.wide):is(:last-child,:has(+.wide)){grid-column:1/-1}
+}
+@media(max-width:1100px){.stats .hbars span{white-space:normal;overflow-wrap:anywhere;line-height:1.2}}
+@media(max-width:1100px){.stats .panel.span2{grid-column:1/-1}.stats .hbars.cols3{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(15,auto)}}
+@media(max-width:980px){.guide.stats main>section.statsHero{grid-template-columns:1fr}}
+@media(max-width:700px){
+ .guide.stats main{gap:24px}
+ .stats .metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats .metricGrid strong{font-size:22px}
+ /* The index strip scrolls away with the page on phones: header and strip together took a fifth of the screen */
+ .stats .statsIndex{padding:6px 0;gap:8px;position:static}
+ html:has(>body.stats){scroll-padding-top:calc(var(--head,64px) + 10px)}
+ /* Long labels wrap rather than being cut: a touch screen shows no tooltip */
+ .stats .dumbbell span{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+ .stats .hbars li{padding:1px 0}
+ .stats .statsIndex a{padding:5px 9px;font-size:13px}
+ .stats .statsIndex .viewSwitch button{padding:4px 9px;font-size:12px}
+ .stats .panel{padding:10px 12px}
+ .stats .chart{height:100px}
+ .stats .chart.pairs{height:130px}
+ .stats .pairCols{gap:2px}
+ .stats .ticks .minor{display:none}
+ .stats .takeaway{font-size:14px}
+ .stats .hbars.cols3{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none}
+ .stats .rank tbody th{position:sticky;left:0;background:#19152c;z-index:1}
+ .stats .cardList:not(.all) .searchResults li:nth-child(n+7){display:none}
+ .stats .cardList:not(.all) .showAll{display:inline-flex}
+}
+@media(forced-colors:active){
+ .stats .cols>i,.stats .cols>i>b,.stats .hbars>li>i,.stats .stack i,.stats .spark i,.stats .pairCols b,.stats .diverge b,.stats .dumbbell u{forced-color-adjust:none;background:CanvasText}
+ .stats .chart path{stroke:CanvasText}
+}
+@media(prefers-reduced-motion:no-preference){.stats .statsIndex ul{scroll-behavior:smooth}}
 /* Guide: tools and GOG's pages beside the intro; offers and critiques in one section */
 .heroSide{display:flex;flex-direction:column;gap:14px;min-width:0}
 .toolTiles a{padding:11px 14px;gap:2px}
