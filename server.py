@@ -8,7 +8,7 @@ Settings for a hosted copy (all optional; the defaults are the local app at http
   GOG_REPLAY_CATALOG, GOG_REPLAY_PLAYERS_LIST, GOG_REPLAY_EXTRAS  0 skips that daily copy (default 1)
 """
 from encoder import encode
-from store import Catalog, Extras, PlayersList, core, norm, public, stats
+from store import Catalog, Extras, PlayersList, core, fetch_json, norm, public, stats
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
 from contextlib import contextmanager
@@ -183,6 +183,61 @@ def rankings():
             ranking_cache.update(stamp=stamp, body=body, etag='"'+hashlib.sha256(body).hexdigest()[:20]+'"')
         return ranking_cache['body'], ranking_cache['etag']
 
+# Each game's installer version on GOG, for Search: one GOG request for up to 24 games, each answer kept 12 hours,
+# and only for ids in the catalog copy, so random ids can't make the server ask GOG for more
+VERSION_HOURS = 12
+versions_cache, known_ids = {}, {}
+
+def installer_versions(product):
+    """{'windows': '5.02', 'mac': …, 'linux': …} from a product's installers: the English one, else the first."""
+    out = {}
+    for i in (product.get('downloads') or {}).get('installers') or []:
+        system, version = i.get('os'), str(i.get('version') or '').strip()[:120]
+        if system in ('windows','mac','linux') and version and (system not in out or i.get('language')=='en'):
+            out[system] = version
+    return out
+
+def versions(ids):
+    if known_ids.get('stamp') != store.updated:
+        known_ids.update(stamp=store.updated, ids={it['id'] for it in store.items})
+    ids = [i for i in dict.fromkeys(ids) if i in known_ids['ids']]
+    now = time.time()
+    missing = [i for i in ids if now - versions_cache.get(i, (0,))[0] > VERSION_HOURS*3600]
+    if missing:
+        found, packs = {}, []
+        for p in products(missing):
+            found[p['id']] = installer_versions(p)
+            if not found[p['id']] and p.get('game_type') == 'pack':
+                packs.append(p['id'])
+        # GOG files some games as a pack of one (Cyberpunk 2077): such a pack shows its game's version. A bundle of
+        # several games shows none, since one version would mislead.
+        inside = {pack: pack_games(pack) for pack in packs}
+        wanted = list(dict.fromkeys(i for ids_in in inside.values() for i in ids_in))[:50]
+        games = {p['id']: installer_versions(p) for p in products(wanted) if p.get('game_type') == 'game'} if wanted else {}
+        for pack, ids_in in inside.items():
+            playable = [games[i] for i in ids_in if games.get(i)]
+            if len(playable) == 1:
+                found[pack] = playable[0]
+        for i in missing:
+            versions_cache[i] = (now, found.get(i, {}))
+    return {i: versions_cache[i][1] for i in ids}
+
+def products(ids):
+    """GOG's product data with downloads, for up to 50 ids in one request: [{'id': str, …}]."""
+    answer = fetch_json(gog_open, 'https://api.gog.com/products?ids='+','.join(ids)+'&expand=downloads', 15)
+    return [dict(p, id=str(p['id'])) for p in answer if isinstance(p, dict) and p.get('id')]
+
+pack_contents = {}
+def pack_games(pack):
+    """The products a pack includes (games and DLC), from GOG's v2 data; kept for the server's life."""
+    if pack not in pack_contents:
+        try:
+            links = fetch_json(gog_open, 'https://api.gog.com/v2/games/'+pack, 10).get('_links', {}).get('includesGames') or []
+        except (OSError, ValueError, AttributeError):
+            return []    # asked again next time; the other results still get their versions
+        pack_contents[pack] =[m[1] for l in links if (m := re.search(r'/games/([0-9]{1,16})', l.get('href') or ''))][:20]
+    return pack_contents[pack]
+
 def metadata(game_id):
     try:
         return game_id,catalog(game_id)
@@ -287,6 +342,15 @@ class Handler(BaseHTTPRequestHandler):
                             results=[flagged(dict(r, key=norm(r['title']))) for r in store.search(query)])
             except (OSError,ValueError,KeyError,TypeError,json.JSONDecodeError):
                 code, data = 502, dict(store.status(), error='GOG’s catalog could not be read. Try again soon.')
+            body, mime = json.dumps(data).encode(), 'application/json'
+        elif path=='versions':
+            ids = parse_qs(url.query).get('ids',[''])[0].split(',')
+            if len(ids)>24 or not all(re.fullmatch('[0-9]{1,16}',i) for i in ids):
+                return self.send_error(400)
+            try:
+                data = dict(versions=versions(ids))
+            except (OSError,ValueError,KeyError,TypeError,AttributeError):
+                code, data = 502, dict(error='GOG’s versions could not be read.')
             body, mime = json.dumps(data).encode(), 'application/json'
         elif path=='rankings':
             if not store.items:

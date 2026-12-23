@@ -511,3 +511,6 @@ body.listMode .forGame,body:not(.listMode) .forList{display:none!important}
 #listBlock .metricGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:10px 0}
 #listBlock .metricGrid>div{padding:10px 14px;border-radius:12px}
 #listBlock .metricGrid strong{font-size:26px}
+/* Search: each result's installer version on GOG, filled in after the results */
+.resultText .version{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a99dbd;font-size:13px}
+.resultText .version:empty{display:none}

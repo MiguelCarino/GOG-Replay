@@ -34,6 +34,7 @@ function card(g) {
  // A compact card: cover, title (two lines at most), one line of details, the players' list mark; the whole card
  // links to the game on GOG, and the tooltip carries genres and the list's details
  const li = el('li'), a = external(g.url, null, 'result')
+ li.dataset.id = g.id
  const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.style.visibility = 'hidden'
  if (g.cover) img.src = g.cover.replace(/\.(jpg|png)$/, '_196.jpg')
  const text = el('span', null, 'resultText')
@@ -41,7 +42,7 @@ function card(g) {
  const badges = [STATE[g.state] || ''].filter(Boolean)   // no "Pack": GOG files many base games (Cyberpunk 2077) as packs
  const os = [...new Set((g.os || []).map(o => OS[o] || o))].join(', ')
  const meta = [g.release ? g.release.slice(0, 4) : '', (g.developers || [])[0] || '', os].filter(Boolean).join(' · ')
- text.append(title, el('span', meta || 'GOG', 'meta'))
+ text.append(title, el('span', meta || 'GOG', 'meta'), el('span', null, 'version'))
  if (badges.length) { const b = el('span', null, 'badges'); for (const x of badges) b.append(el('small', x, 'badge')); text.append(b) }
  const tip = [g.title, (g.genres || []).join(', ')]
  if (g.issues?.length) {
@@ -55,6 +56,27 @@ function card(g) {
  a.setAttribute('aria-label', g.title + (meta ? ', ' + meta : '') + (g.issues?.length ? ', on the players’ list' : '') + '. Open on GOG.')
  a.append(img, text); li.append(a)
  return li
+}
+// Each result's installer version on GOG (/versions: GOG's own product data), filled in after the results show
+const SYSTEMS = [['windows', 'Windows'], ['mac', 'Mac'], ['linux', 'Linux']]
+async function addVersions(query, ids) {
+ if (!ids.length) return
+ try {
+  const response = await fetch('/versions?ids=' + ids.join(','), {signal: request.signal})
+  if (!response.ok || shown !== query) return
+  const found = (await response.json()).versions || {}
+  for (const li of $('#results').children) {
+   const v = found[li.dataset.id], line = li.querySelector('.version')
+   if (!v || !line) continue
+   const all = SYSTEMS.filter(([k]) => v[k]).map(([k, name]) => [name, v[k]])
+   if (!all.length) continue
+   const same = all.every(x => x[1] === all[0][1])
+   // One version for every system: "Version 2.51"; else each by name: "Windows 2.51 · Mac 2.51_macOS"
+   line.textContent = same ? 'Version ' + all[0][1] : all.map(x => x[0] + ' ' + x[1]).join(' · ')
+   const a = li.querySelector('a')
+   a.title = a.title.replace(/\n\nOpen on GOG$/, '\nVersion on GOG: ' + all.map(x => x[0] + ' ' + x[1]).join(', ') + '\n\nOpen on GOG')
+  }
+ } catch {}   // a missing version line is all that happens
 }
 function status(d) {
  if (d.error) return d.error
@@ -81,6 +103,7 @@ async function search(query, push) {
   const results = d.results || []
   $('#resultsTitle').textContent = results.length ? (results.length === 24 ? 'Top 24 matches' : results.length + (results.length === 1 ? ' match' : ' matches')) + ' for “' + query + '”' : 'No GOG game matches “' + query + '”'
   $('#results').replaceChildren(...results.map(card))
+  addVersions(query, results.map(g => g.id).slice(0, 24))
   dreamlistLine(query, results.length > 0)
   const flagged = results.filter(g => g.issues?.length).length, list = $('#playersNote')
   list.replaceChildren()
