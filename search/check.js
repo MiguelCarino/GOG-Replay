@@ -1,4 +1,4 @@
-// Check a list of game titles against GOG's catalog (/match), and optionally against a public GOG library.
+// Search's list mode: check a list of game titles against GOG's catalog (/match), and optionally against a public GOG library.
 const $ = s => document.querySelector(s)
 const DREAMLIST = 'https://www.gog.com/dreamlist'
 // The Dreamlist opened on a search for one title: https://www.gog.com/dreamlist/?title=Grand%20Theft%20Auto
@@ -78,7 +78,7 @@ $('#list').oninput = countLine
 $('#file').onchange = async () => {
  const f = $('#file').files[0]
  if (!f) return
- if (f.size > 2_000_000) { $('#status').textContent = 'That file is over 2 MB. Paste the titles instead.'; return }
+ if (f.size > 2_000_000) { $('#listStatus').textContent = 'That file is over 2 MB. Paste the titles instead.'; return }
  const text = await f.text()
  const csv = /\.csv$/i.test(f.name) || f.type === 'text/csv'
  $('#list').value = (csv ? fromCSV(text) : text.split(/\r?\n/)).join('\n')
@@ -141,14 +141,14 @@ function render() {
  const shown = results.filter(r => filter === 'all' || r.status === filter)
   .sort((a, b) => order[a.status] - order[b.status] || a.input.localeCompare(b.input))
  $('#rows').replaceChildren(...shown.map(row))
- $('#resultsBlock').hidden = false
+ $('#listBlock').hidden = false
 }
 $('#checkForm').onsubmit = async e => {
  e.preventDefault()
  const titles = titlesOf($('#list').value).slice(0, LIMIT)
- if (!titles.length) { $('#status').textContent = 'Paste at least one game title.'; return }
+ if (!titles.length) { $('#listStatus').textContent = 'Paste at least one game title.'; return }
  $('#go').disabled = true
- $('#status').textContent = 'Checking ' + titles.length.toLocaleString('en-US') + ' titles' + ($('#gog').value.trim() ? ' and your GOG library' : '') + '…'
+ $('#listStatus').textContent = 'Checking ' + titles.length.toLocaleString('en-US') + ' titles' + ($('#gog').value.trim() ? ' and your GOG library' : '') + '…'
  try {
   const response = await fetch('/match', {method: 'POST', headers: {'Content-Type': 'application/json'},
    body: JSON.stringify({titles, gog: $('#gog').value.trim()})})
@@ -157,13 +157,13 @@ $('#checkForm').onsubmit = async e => {
   if (!response.ok) throw Error(d.error || 'The check failed. Try again.')
   results = d.results; filter = 'all'
   $('#gogNote').textContent = d.gogError || (d.gog ? 'Ownership from ' + d.gog.name + '’s public GOG library (' + d.gog.count.toLocaleString('en-US') + ' games). Different editions can count as the same game.' : '')
-  const note = $('#playersNote'); note.replaceChildren()
+  const note = $('#listPlayersNote'); note.replaceChildren()
   if (d.players?.count) note.append(el('small', 'Players’ list', 'badge warn'), ' marks games on the players’ list of GOG versions that fall short of other stores' + (d.players.updated ? ' (updated ' + d.players.updated + ')' : '') + '. Open a mark for details, or ', external(d.players.url, 'open the list ↗'), '.')
-  $('#status').textContent = 'Checked against ' + d.count.toLocaleString('en-US') + ' GOG games and packs.'
+  $('#listStatus').textContent = 'Checked against ' + d.count.toLocaleString('en-US') + ' GOG games and packs.'
   render()
-  $('#resultsBlock').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
+  $('#listBlock').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
  } catch (err) {
-  $('#status').textContent = err.message
+  $('#listStatus').textContent = err.message
  } finally { $('#go').disabled = false }
 }
 $('#export').onclick = () => {

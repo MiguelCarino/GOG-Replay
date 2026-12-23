@@ -1,4 +1,5 @@
 // Search GOG's catalog (the server's daily copy, /find) and point to the Dreamlist when a game isn't there.
+// The page's other mode, a whole list of games (#list), is check.js.
 const $ = s => document.querySelector(s)
 const DREAMLIST = 'https://www.gog.com/dreamlist'
 // The Dreamlist opened on a search for one title: https://www.gog.com/dreamlist/?title=Grand%20Theft%20Auto
@@ -98,8 +99,23 @@ function fromAddress() {
  $('#q').value = q; shown = null; search(q, false)
 }
 window.onpopstate = fromAddress
+// One game or a list: the list mode is /search/#list (where /check/ leads)
+function mode(list, focus) {
+ document.body.classList.toggle('listMode', list)
+ for (const b of $('#mode').children) b.setAttribute('aria-pressed', String((b.dataset.mode === 'list') === list))
+ if (focus) $(list ? '#list' : '#q').focus()
+}
+$('#mode').onclick = e => {
+ const b = e.target.closest('button'); if (!b) return
+ const list = b.dataset.mode === 'list', url = new URL(location.href)
+ url.hash = list ? 'list' : ''
+ history.replaceState(null, '', url.hash ? url : url.href.replace(/#$/, ''))
+ mode(list, true)
+}
+window.onhashchange = () => mode(location.hash === '#list', false)
+mode(location.hash === '#list', false)
 fromAddress()
 if (!$('#q').value) {
- $('#q').focus()
+ if (location.hash !== '#list') $('#q').focus()
  fetch('/find?q=').then(r => r.json()).then(d => { if (!shown) $('#status').textContent = status(d) }).catch(() => {})
 }

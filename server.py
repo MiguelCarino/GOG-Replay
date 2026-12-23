@@ -19,7 +19,7 @@ import json, os, re, signal, sys, time, mimetypes, threading
 
 root = Path(__file__).resolve().parent
 # The site's files, by the path they are served at: the guide at /, the Replay app at /replay/
-SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js','check/index.html','check/check.js','compare/index.html','stats/index.html','stats/stats.js',
+SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js','search/check.js','compare/index.html','stats/index.html','stats/stats.js',
         *('replay/'+f for f in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','style.css','dusk.png')))
 pool = ThreadPoolExecutor(max_workers=4)
 cache = {}
@@ -157,7 +157,7 @@ def catalog(game_id):
 
 # GOG's store catalog, copied daily, for /find (the Search page)
 store = Catalog(gog_open)
-# The players' list of GOG versions that lag behind other stores, copied daily, for flags in Search and Check
+# The players' list of GOG versions that lag behind other stores, copied daily, for flags in Search (one game or a list)
 players_list = PlayersList(gog_open)
 
 def flagged(item):
@@ -213,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.match()
         return encode(self)
     def match(self):
-        # A list of game titles (Check page): {"titles": [...], "gog": "optional GOG username"}
+        # A list of game titles (Search's list mode): {"titles": [...], "gog": "optional GOG username"}
         size = self.headers.get('Content-Length','')
         if not size.isdecimal() or not 0 < int(size) <= 600_000:
             return self.send_error(413 if size.isdecimal() else 411)
@@ -242,7 +242,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         path = url.path[1:] or 'index.html'
-        if path in ('replay','search','check','compare','stats'):
+        if path in ('check','check/','check/index.html'):
+            # Check became Search's list mode
+            self.send_response(301)
+            self.send_header('Location','/search/#list')
+            self.send_header('Content-Length','0')
+            self.end_headers()
+            return
+        if path in ('replay','search','compare','stats'):
             self.send_response(301)
             self.send_header('Location','/'+path+'/'+('?'+url.query if url.query else ''))
             self.send_header('Content-Length','0')
