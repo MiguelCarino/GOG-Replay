@@ -22,10 +22,10 @@ function dreamlistLine(query, found) {
  const p = $('#dreamlist')
  p.replaceChildren()
  if (found) {
-  p.append('Not the game you meant? It may not be on GOG yet: ', external(dreamlistFor(query), 'find it on the Dreamlist and vote ↗'))
+  p.append('Not the game you meant? ', external(dreamlistFor(query), 'Vote for it on the Dreamlist ↗'))
   p.className = 'dreamlist'
  } else {
-  p.append(el('strong', 'No GOG game matches “' + query + '”.'), el('span', 'If it isn’t on GOG yet, ask for it: the Dreamlist is where people vote for the games they want GOG to bring.'), external(dreamlistFor(query), 'Find “' + query + '” on the Dreamlist ↗', 'primary'))
+  p.append(el('span', 'If it isn’t on GOG yet, ask for it: the Dreamlist is where people vote for the games they want GOG to bring.'), external(dreamlistFor(query), 'Find “' + query + '” on the Dreamlist ↗', 'primary'))
   p.className = 'dreamlist empty'
  }
 }
@@ -78,7 +78,7 @@ async function search(query, push) {
   $('#status').textContent = status(d)
   if (d.error) throw Error(d.error)
   const results = d.results || []
-  $('#resultsTitle').textContent = results.length ? (results.length === 24 ? 'Top 24 matches' : results.length + (results.length === 1 ? ' match' : ' matches')) + ' for “' + query + '”' : 'Not on GOG'
+  $('#resultsTitle').textContent = results.length ? (results.length === 24 ? 'Top 24 matches' : results.length + (results.length === 1 ? ' match' : ' matches')) + ' for “' + query + '”' : 'No GOG game matches “' + query + '”'
   $('#results').replaceChildren(...results.map(card))
   dreamlistLine(query, results.length > 0)
   const flagged = results.filter(g => g.issues?.length).length, list = $('#playersNote')

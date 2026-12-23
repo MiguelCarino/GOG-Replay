@@ -311,3 +311,27 @@ body.guide{padding:0 clamp(16px,3vw,48px)}
 /* Secondary buttons: a light purple tint, so they read as buttons next to the primary one */
 .guide .ghost,.ghostButton,.chips a,:is(.check,.stats) .viewSwitch button[aria-pressed=false],.toolTiles a{background:#2b1d47e6;border-color:#cea2ff59;color:#ecd9ff}
 .guide .ghost:hover,.ghostButton:hover,.chips a:hover,:is(.check,.stats) .viewSwitch button[aria-pressed=false]:hover,.toolTiles a:hover{background:#3a2760;border-color:#cea2ff}
+/* Search: title and search box side by side; the Dreamlist line beside the results heading */
+.guide main>section.searchHero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px clamp(18px,3vw,44px);align-items:end;max-width:none}
+.searchHero h1{margin:0 0 6px!important;font-size:clamp(40px,4vw,62px)!important}
+.searchHero p{margin:0;font-size:16px}
+.searchHero form{margin:0;max-width:none}
+.searchHero #status{margin:6px 0 0;font-size:13px;min-height:1.3em}
+.search main{gap:18px}
+.resultsHead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px}
+.resultsHead h2{margin:0!important;font-size:clamp(20px,1.8vw,26px)!important}
+.resultsHead .dreamlist{margin:0;font-size:14px}
+.resultsHead .dreamlist.empty{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px 14px;max-width:none;flex-basis:100%}
+.resultsHead .dreamlist.empty a.primary{margin:0}
+.search .playersNote{margin:0 0 10px;font-size:13px}
+.search .playersNote:empty{display:none}
+@media(max-width:860px){.guide main>section.searchHero{grid-template-columns:1fr}}
+.guide .searchHero p{font-size:16px;max-width:none}
+@media(max-width:700px){
+ .searchHero form{grid-template-columns:20px 1fr auto;padding:6px 6px 6px 12px}
+ .searchHero form .primary{padding:9px 14px;grid-column:auto}
+ .search main{gap:12px}
+ .guide main>section#resultsBlock{padding:14px}
+ .searchHero #status{font-size:12px}
+ .guide .searchHero p{font-size:15px}
+}
