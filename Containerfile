@@ -8,7 +8,7 @@ FROM docker.io/library/debian:trixie-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 ffmpeg ca-certificates \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/*
-COPY server.py encoder.py store.py prices.py drm.py index.html site.css space.ttf OFL.txt /app/
+COPY server.py encoder.py store.py prices.py drm.py owned.py index.html site.css space.ttf OFL.txt /app/
 COPY replay/ /app/replay/
 COPY search/ /app/search/
 COPY compare/ /app/compare/

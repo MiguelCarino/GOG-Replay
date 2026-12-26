@@ -1,5 +1,5 @@
 let chapter='Overview',timelineMode='Years',spanLimit=30
-const tabs=['Overview','Activity','Timeline','Trophies','Gaming DNA','Universe','Library','History']
+const tabs=['Overview','Stats','Activity','Timeline','Trophies','Gaming DNA','Universe','Library','History']
 const current=()=>players[active]
 const panel=$('#panel')
 const day=t=>new Date(t*1000).toISOString().slice(0,10)
@@ -50,6 +50,7 @@ function renderChapter(){
  panel.hidden=chapter==='Overview';panel.replaceChildren()
  if(panel.hidden)return
  const p=current(),ev=eventsOf(p)
+ if(chapter==='Stats')return statsView(p)
  if(chapter==='History')return historyView(p)
  if(chapter==='Library'||chapter==='Universe')return libraryView(p,chapter==='Universe')
  if(chapter==='Gaming DNA')return dnaView()

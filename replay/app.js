@@ -29,7 +29,7 @@ function refreshForm(){
   row.querySelector('button').setAttribute('aria-label','Remove profile '+(i+1))
  })
  $('#add').disabled=entries.length>=5
- $('#run').textContent=entries.length>1?'Compare players →':'Generate replay →'
+ $('#run').textContent=entries.length>1?'Compare players →':'Show profile →'
 }
 function addRow(){
  if(rows().length>=5)return

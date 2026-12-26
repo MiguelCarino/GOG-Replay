@@ -335,3 +335,21 @@
  .spanAxis>span:first-child{display:none}
  .yearLadder{grid-auto-columns:minmax(200px,80%)}
 }
+/* Stats chapter (profile.js): your library against GOG's catalog */
+#panel .profileNote{font-size:14px;color:#cfc4df;margin:8px 0 0}
+#panel h4{margin:16px 0 8px;font-size:15px}
+.profileTwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.versus{display:grid;gap:5px;margin-top:8px}
+.versusRow{display:grid;grid-template-columns:minmax(90px,140px) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.versusLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.versusBars{display:grid;gap:2px}
+.versusBars i,.versusKey i{display:block;height:7px;border-radius:2px;min-width:2px}
+.versus i.mine{background:#cea2ff}.versus i.all{background:#8d7aa8}
+.versusValue{color:#a99dbd;font-variant-numeric:tabular-nums;white-space:nowrap}
+.versusKey{display:flex;align-items:center;gap:6px;font-size:12px;color:#a99dbd;margin:4px 0 0}
+.versusKey i{width:14px;display:inline-block}
+.profileCards{margin-top:8px}
+.profileCards .resultText .flag{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:560px){.versusRow{grid-template-columns:minmax(70px,100px) 1fr auto;gap:6px;font-size:12px}}
+#panel .metricGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){#panel .metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

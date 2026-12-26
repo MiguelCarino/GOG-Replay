@@ -14,6 +14,7 @@ Settings for a hosted copy (all optional; the defaults are the local app at http
 from encoder import encode
 from drm import BuildScan, ForumDrm
 from prices import Prices
+from owned import profile_stats
 from store import Catalog, Extras, PlayersList, core, fetch_json, norm, public, stats
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
@@ -27,7 +28,7 @@ import hashlib, json, os, re, signal, sys, time, mimetypes, threading
 root = Path(__file__).resolve().parent
 # The site's files, by the path they are served at: the guide at /, the Replay app at /replay/
 SITE = ('index.html','site.css','space.ttf','OFL.txt','search/index.html','search/search.js','search/check.js','compare/index.html','stats/index.html','stats/stats.js',
-        *('replay/'+f for f in ('index.html','app.js','chapters.js','export.js','studio.js','chapters.css','style.css','dusk.png')))
+        *('replay/'+f for f in ('index.html','app.js','chapters.js','profile.js','export.js','studio.js','chapters.css','style.css','dusk.png')))
 pool = ThreadPoolExecutor(max_workers=4)
 cache = {}
 # One cap on GOG requests for the whole server: a single /unlocks call can read 100 pages, and many visitors at
@@ -257,6 +258,18 @@ def pack_games(pack):
         pack_contents[pack] =[m[1] for l in links if (m := re.search(r'/games/([0-9]{1,16})', l.get('href') or ''))][:20]
     return pack_contents[pack]
 
+def library_stats(games):
+    """Your profile's Stats chapter: the profile's games read against the catalog copy (None until the first copy)."""
+    try:
+        stats = profile_stats(games, store, players_list.issues, forum_drm.reported,
+                              build_scan.files if build_scan else (lambda item: None))
+        if stats:    # which lists were there to check against: "none of your games" only means that when one was
+            stats['loaded'] = dict(players=players_list.count > 0, forum=forum_drm.count > 0)
+        return stats
+    except Exception as e:    # the replay must still load when a figure can't be worked out
+        sys.stderr.write(f'profile: {type(e).__name__}: {e}\n')
+        return None
+
 def metadata(game_id):
     try:
         return game_id,catalog(game_id)
@@ -363,6 +376,17 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError,ValueError,KeyError,TypeError,json.JSONDecodeError):
                 code, data = 502, dict(store.status(), error='GOG’s catalog could not be read. Try again soon.')
             body, mime = json.dumps(data).encode(), 'application/json'
+        elif path=='profilestats':
+            # Your profile's sample mode: up to 60 games as JSON [[id, minutes, title]], read against the catalog only
+            # (no GOG request)
+            try:
+                games = json.loads(parse_qs(url.query).get('games',['[]'])[0])
+                assert isinstance(games, list) and 0 < len(games) <= 60
+                games = [dict(id=str(int(i)) if i is not None else '', minutes=int(m or 0), title=str(t)[:200]) for i, m, t in games]
+            except (ValueError, TypeError, AssertionError):
+                return self.send_error(400)
+            data = dict(profile=library_stats(games))
+            body, mime = json.dumps(data, separators=(',',':')).encode(), 'application/json'
         elif path=='pricehistory':
             game_id = parse_qs(url.query).get('id',[''])[0]
             if not re.fullmatch('[0-9]{1,16}', game_id):
@@ -410,6 +434,8 @@ class Handler(BaseHTTPRequestHandler):
                 user = query.get('user',[''])[0]
                 name = username(user)
                 data = breakdown(name) if path=='unlocks' else dict(name=name,platform='GOG',uid=name.lower(),**library(name))
+                if path=='api':
+                    data['profile'] = library_stats(data['games'])
             except HTTPError as e:
                 code = e.code
                 data = dict(error={403:'This library is private. Set Games to public on GOG.',404:'Profile not found. Check the username.',429:'GOG is busy. Please wait and try again.'}.get(code,'GOG could not load this profile. Try again later.'))

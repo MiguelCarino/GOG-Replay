@@ -31,9 +31,13 @@ With a writable data folder (`GOG_REPLAY_DATA`), the server keeps GOG's US price
 
 Search's list mode (`/search/#list`; `/check/` leads there) takes a list of game titles, pasted or from a text or CSV file (a column headed title, name or game, else the first), and checks each against the catalog copy: on GOG, a possible match to verify, or not on GOG with a link to a Dreamlist search for that title. Games found on GOG show their cover. Lines copied from a games page that aren't titles (play times, dates, buttons) are skipped, and up to 3,000 titles are checked at once. Edition words at the end of a title don't count ("Fallout: New Vegas" is on GOG as "Fallout: New Vegas Ultimate Edition"). With a public GOG username it also marks the games already in that library, by GOG ID or by title. Nothing is read from Steam or any other store: a Steam library can be copied from your own games page while signed in. Results export as CSV. The server answers `POST /match` with `{"titles": [...], "gog": "optional username"}`.
 
-# GOG Replay
+# Your profile (GOG Replay)
 
-GOG Replay is the site's first tool, at `/replay/` (its files are in `replay/`).
+Your profile is at `/replay/` (its files are in `replay/`; the nav calls it Your profile): stats and a replay of a public GOG profile.
+
+## Stats
+
+The Stats chapter reads the profile's games against the server's catalog copy (`owned.py`; no request to GOG): each owned game is found by its GOG ID, or by its title without edition words (GOG files some games, like Cyberpunk 2077, as packs), and editions count once. It shows what the library is worth at full price and at today's US prices, hours played, games never played and their worth, the cost per hour played, Linux and Mac shares, the average GOG rating, achievements and cloud saves, and tags such as Only On GOG, each against GOG's whole catalog; genres and release decades against the catalog; the most played, the best rated never played and the highest rated games; the games on the players' list, on the GOG forum's DRM list and, with a data folder, those whose build ships files from other stores; and picks: games with 1,000 or more ratings in the profile's three biggest genres that it doesn't own. Games GOG no longer sells, or sells only in packs, are counted apart. `/api` carries it as `profile`; the samples ask `GET /profilestats?games=[[id, minutes, title], …]` (up to 60 games).
 
 Use it at https://gog.carino.systems/replay/, or run your own copy: `python3 -B server.py` from this directory using Python 3.10 or newer. On Windows use `py -B server.py`. Open http://127.0.0.1:8769 (the guide; Replay is at /replay/) and leave the terminal running. Stop with Ctrl+C. An optional port number can follow server.py.
 
