@@ -517,3 +517,6 @@ body.listMode .forGame,body:not(.listMode) .forList{display:none!important}
 /* Search: DRM marks, from the GOG forum's list and the files in GOG's build */
 .badge.drm{color:#ff9e9e;border-color:#ff9e9e66}
 .resultText .drmLine{font-size:12px;color:#c9bedb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Compare: what each store gets right and wrong, above the details */
+.stores tr.verdict td{font-weight:500}
+.stores tr.verdict+tr:not(.verdict)>*{border-top:2px solid #ffffff2e}
