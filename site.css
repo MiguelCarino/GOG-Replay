@@ -521,3 +521,20 @@ body.listMode .forGame,body:not(.listMode) .forList{display:none!important}
 .stores tr.verdict td{font-weight:500}
 .stores tr.verdict+tr:not(.verdict)>*{border-top:2px solid #ffffff2e}
 .stores td a{display:inline;color:#deb8ff;padding:0;background:none;border:0}
+/* Stats, compact: one row of cards, shorter charts, tighter panels */
+.guide.stats main{gap:20px}
+.stats .panels{gap:8px}
+.stats .panel{padding:10px 12px;gap:6px}
+.stats .chart{height:96px}
+.stats .chart.pairs{height:116px}
+.stats .cardList:not(.all) .searchResults li:nth-child(n+6){display:none}
+.stats .cardList:not(.all) .showAll{display:inline-flex}
+.stats .cardList.fits:not(.all) .showAll{display:none}
+@media(max-width:700px){
+ .guide.stats main{gap:16px}
+ .stats .chart{height:84px}
+ .stats .chart.pairs{height:100px}
+ .stats .cardList:not(.all) .searchResults li:nth-child(n+4){display:none}
+ .stats .cardList.fits:not(.all) .showAll{display:inline-flex}
+ .stats .statsHero .intro p{font-size:15px}
+}

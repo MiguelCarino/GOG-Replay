@@ -359,9 +359,9 @@ function cards(list) {
   a.title = g.t + (g.i?.length ? '\nOn the players’ list: ' + g.i.join(', ') : '') + '\nOpen on GOG'
   a.append(img, text); li.append(a); ul.append(li)
  }
- if (list.length <= 6) return ul
- // On phones a list starts with six cards
- const box = el('div', null, 'cardList'), more = el('button', `Show all ${list.length}`, 'ghostButton showAll')
+ if (list.length <= 3) return ul
+ // A list starts with one row: five cards on wide screens, three on phones ('fits' when five is all there is)
+ const box = el('div', null, 'cardList' + (list.length <= 5 ? ' fits' : '')), more = el('button', `Show all ${list.length}`, 'ghostButton showAll')
  more.type = 'button'; more.addEventListener('click', () => { box.classList.add('all'); more.remove() })
  box.append(ul, more)
  return box
@@ -750,7 +750,7 @@ const SORTS = {
  flagged: {label: 'Most flagged', min: 10, reviews: 1000, players: true, note: 'Most games on the players’ list, as a share of their games. With at least 10 games and 1,000 ratings.',
   by: (a, b) => b.flagged / b.games - a.flagged / a.games || b.flagged - a.flagged},
  growing: {label: 'Growing', recent: 5, note: '', by: (a, b) => b.recent - a.recent || b.games - a.games}}
-const STEP = 25
+const STEP = 10
 let who = 'publishers', sort = 'games', shown = STEP, rowsBy = {}
 
 function companyTable() {
