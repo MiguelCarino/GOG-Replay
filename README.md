@@ -4,7 +4,7 @@ An unofficial fan site about GOG at https://gog.carino.systems: a short guide to
 
 ## Search
 
-`/search/` searches every game and pack in GOG's store. The server copies GOG's catalog once a day from the catalog API GOG's store pages use (`store.py`, about 8,650 products in 88 gzip-compressed pages of 100, games and packs copied apart, about a minute per copy, counted against the same limit on requests to GOG). Store dates of products added before 2015 are corrected from GOG's product ids, which ran in order until then. Until the first copy is complete, a search asks GOG's catalog directly. Titles match without regard to case, accents, apostrophes, ™ and ®, a leading "The" or Roman numerals II to IX, and shorter titles and games with more GOG reviews come first. When nothing matches, the page explains the Dreamlist and links to a Dreamlist search for that title (`https://www.gog.com/dreamlist/?title=…`). The guide's search box opens Search with its title. Set `GOG_REPLAY_CATALOG=0` to skip the daily copy.
+`/search/` searches every game and pack in GOG's store. The server copies GOG's catalog every 6 hours (`GOG_REPLAY_COPY_HOURS`) from the catalog API GOG's store pages use (`store.py`, about 8,650 products in 88 gzip-compressed pages of 100, games and packs copied apart, about a minute per copy, counted against the same limit on requests to GOG). Store dates of products added before 2015 are corrected from GOG's product ids, which ran in order until then. Until the first copy is complete, a search asks GOG's catalog directly. Titles match without regard to case, accents, apostrophes, ™ and ®, a leading "The" or Roman numerals II to IX, and shorter titles and games with more GOG reviews come first. When nothing matches, the page explains the Dreamlist and links to a Dreamlist search for that title (`https://www.gog.com/dreamlist/?title=…`). The guide's search box opens Search with its title. Set `GOG_REPLAY_CATALOG=0` to skip the copies.
 
 Each result also shows its installer version on GOG, per system when they differ. The page asks `/versions?ids=` (up to 24 ids) after the results show; the server reads GOG's product data with downloads in one request, keeps each answer 12 hours, and answers only for ids in the catalog copy. GOG files some games as a pack of one (Cyberpunk 2077): such a pack shows its game's version, read from the pack's contents (one more request per pack, kept while the server runs). A bundle of several games, an online-only game and a game not out yet show none.
 
@@ -13,6 +13,19 @@ Each result also shows its installer version on GOG, per system when they differ
 The server also copies the players' public spreadsheet of games whose GOG versions fall short of other stores (`store.py`, `PlayersList`: its CSV export, once a day; a short or broken copy keeps the old one). A game matches by its title, or by its title without edition words; about 95% of the list matches a GOG title, and the rest isn't flagged rather than guessed. Search results and Check rows on the list show a "Players' list" mark with the kinds of issue (missing updates, languages, DLC, features, soundtrack, Linux or Mac builds, region locking), the details on hover in Search and in an expandable list in Check, and a link to the list with its last update date. Check counts them and adds them to its CSV export. Set `GOG_REPLAY_PLAYERS_LIST=0` to skip the copy.
 
 For Stats only, the server also reads a few figures beyond the catalog (`store.py`, `Extras`, ten minutes after the first catalog copy, one request a second): the number of DLC, GOG's 100 bestsellers and the Dreamlist's totals, most-wanted games and success stories once a day (5 requests), and products per language, per country and bestseller prices in eight countries once a week (59 requests). These APIs are undocumented: a block that fails keeps its last value, or is left out of the page. Set `GOG_REPLAY_EXTRAS=0` to skip them.
+
+## DRM
+
+GOG sells games DRM-free, but some keep parts behind Galaxy, an account or an online check, and some builds still carry another store's files. Search marks both (`drm.py`):
+
+- **Reported DRM:** the GOG forum's [list of singleplayer games with DRM](https://www.gog.com/forum/general/drm_on_gog_list_of_singleplayer_games_with_drm), kept by a player, read once a week (one request). Each entry is matched to the catalog by title (the longest part of the entry that names a GOG game, with edition words folded), and the card shows a "DRM reported" mark with the entry's own words on hover. About 41 of its 44 entries match a game on GOG; a few name games or DLC GOG no longer sells.
+- **Files in GOG's build:** with a data folder (`GOG_REPLAY_DATA`), the server reads the file names of each game's current public Windows build from GOG's public build lists (English or language-free depots, old and new build formats) and notes files from other stores and anti-cheat kits: Steam's API and client, Epic Online Services, Easy Anti-Cheat, BattlEye, Ubisoft Connect, SecuROM, Denuvo. A file doesn't prove DRM: many builds carry `steam_api64.dll` and never use it, so the card says "Ships …", not "has DRM". The crawl is slow on purpose (one request every 2 seconds, about 4 per game, most-reviewed games first; a pack is read through the games it holds) and each game is checked again after 30 days, or sooner when its build changed. Results are kept in `builds.sqlite`. Only names are read, never the files themselves, so DRM built into a game's executable, such as Steam's DRM wrapper (SteamStub), can't be seen.
+
+`GOG_REPLAY_DRM=0` skips both.
+
+## Price history
+
+With a writable data folder (`GOG_REPLAY_DATA`), the server keeps GOG's US prices over time (`prices.py`, `prices.sqlite` there): after every complete copy it stores each price that changed (base and final, in cents), each product that arrived, and each that went missing from two complete copies in a row (and when it came back). Only changes are kept: the first copy is about 1.6 MB, and a year a few more. A copy every 6 hours catches sales that last a day or more. `/pricehistory?id=<product id>` answers with that product's prices and events, oldest first, and the date recording began. Without a data folder nothing is kept and that address answers 404.
 
 ## Check a list
 
@@ -90,7 +103,7 @@ The `Containerfile` builds the server with FFmpeg (Debian's, which includes libx
 
 ```bash
 podman build -t localhost/gog-replay .
-podman run -d -p 127.0.0.1:8114:8769 -e GOG_REPLAY_ORIGIN=https://gog.example.org --read-only --tmpfs /tmp localhost/gog-replay
+podman run -d -p 127.0.0.1:8114:8769 -e GOG_REPLAY_ORIGIN=https://gog.example.org -e GOG_REPLAY_DATA=/data -v gog-data:/data:U --read-only --tmpfs /tmp localhost/gog-replay
 ```
 
 Put a web server with HTTPS in front of it that passes the `Host` header unchanged. `GOG_REPLAY_ORIGIN` is the public address: exports are accepted from that page as well as from `127.0.0.1` and `localhost`. The server sends at most eight requests to GOG at once for all visitors together (`GOG_REPLAY_GOG_CONNECTIONS`), so add per-address limits in the web server too: one profile can mean over a hundred GOG requests. `GOG_REPLAY_BIND` and `GOG_REPLAY_PORT` choose where it listens, and `/health` answers `ok`. Exports can upload up to 160 MB and take two minutes, so allow that on `/encode`.

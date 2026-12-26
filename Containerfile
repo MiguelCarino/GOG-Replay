@@ -1,5 +1,5 @@
-# True GOG as a container: the guide (/), Search (/search/: one game or a list), Compare (/compare/), Stats (/stats/), GOG Replay (/replay/), the GOG reader, the daily
-# copy of GOG's catalog and FFmpeg for Replay's exports.
+# True GOG as a container: the guide (/), Search (/search/: one game or a list), Compare (/compare/), Stats (/stats/), GOG Replay (/replay/), the GOG reader, copies
+# of GOG's catalog (every 6 hours, with a price history when GOG_REPLAY_DATA is a writable folder) and FFmpeg for Replay's exports.
 #   podman build -t localhost/gog-replay .
 #   podman run -p 127.0.0.1:8114:8769 -e GOG_REPLAY_ORIGIN=https://gog.example.org localhost/gog-replay
 # Put a web server with HTTPS in front of it (see README.md, "Hosting a copy").
@@ -8,7 +8,7 @@ FROM docker.io/library/debian:trixie-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 ffmpeg ca-certificates \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/*
-COPY server.py encoder.py store.py index.html site.css space.ttf OFL.txt /app/
+COPY server.py encoder.py store.py prices.py drm.py index.html site.css space.ttf OFL.txt /app/
 COPY replay/ /app/replay/
 COPY search/ /app/search/
 COPY compare/ /app/compare/

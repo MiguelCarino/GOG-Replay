@@ -52,8 +52,19 @@ function card(g) {
   tip.push('', 'On the players’ list:', ...g.issues.map(i => i.kind + ': ' + i.text))
   text.append(flag)
  }
+ // DRM: what the GOG forum's list reports, and files from other stores in GOG's build (a file doesn't prove DRM)
+ const reported = g.drm?.reported || [], files = g.drm?.files || []
+ if (reported.length || files.length) {
+  const line = el('span', null, 'drmLine')
+  if (reported.length) line.append(el('small', 'DRM reported', 'badge drm'), ' ')
+  if (files.length) line.append('Ships ' + files.map(([kind, name]) => kind + ' (' + name + ')').join(', '))
+  else line.append('on the GOG forum’s DRM list')
+  if (reported.length) tip.push('', 'On the GOG forum’s DRM list:', ...reported.map(r => (r.kind === 'mention' ? '(Dishonorable mention) ' : '') + r.text))
+  if (files.length) tip.push('', 'In GOG’s build, files from other stores or anti-cheat kits (a file doesn’t prove DRM):', ...files.map(([kind, name]) => kind + ': ' + name))
+  text.append(line)
+ }
  a.title = tip.filter((x, i) => x || i > 1).join('\n') + '\n\nOpen on GOG'
- a.setAttribute('aria-label', g.title + (meta ? ', ' + meta : '') + (g.issues?.length ? ', on the players’ list' : '') + '. Open on GOG.')
+ a.setAttribute('aria-label', g.title + (meta ? ', ' + meta : '') + (g.issues?.length ? ', on the players’ list' : '') + (reported.length ? ', DRM reported' : '') + '. Open on GOG.')
  a.append(img, text); li.append(a)
  return li
 }
@@ -77,6 +88,15 @@ async function addVersions(query, ids) {
    a.title = a.title.replace(/\n\nOpen on GOG$/, '\nVersion on GOG: ' + all.map(x => x[0] + ' ' + x[1]).join(', ') + '\n\nOpen on GOG')
   }
  } catch {}   // a missing version line is all that happens
+}
+// Where the DRM marks come from, under the results: the forum's list, and how far the build scan has got
+function drmNote(results, s) {
+ const note = $('#drmNote'); note.replaceChildren()
+ const reported = results.filter(g => g.drm?.reported?.length).length, files = results.filter(g => g.drm?.files?.length).length
+ if (!s || !(reported || files)) return
+ if (reported) note.append(el('small', 'DRM reported', 'badge drm'), ' ' + reported + (reported === 1 ? ' result is' : ' results are') + ' on ', external(s.url, 'the GOG forum’s list of games with DRM ↗'), ', kept by a player' + (s.edited ? ' (edited ' + s.edited + ')' : '') + '. ')
+ if (files) note.append(files + (files === 1 ? ' result ships' : ' results ship') + ' files from other stores or anti-cheat kits in GOG’s build; a file doesn’t prove DRM. ')
+ note.append('Hover a result for details.')
 }
 function status(d) {
  if (d.error) return d.error
@@ -108,6 +128,7 @@ async function search(query, push) {
   const flagged = results.filter(g => g.issues?.length).length, list = $('#playersNote')
   list.replaceChildren()
   if (flagged && d.players) list.append(el('small', 'Players’ list', 'badge warn'), ' ' + flagged + (flagged === 1 ? ' result is' : ' results are') + ' on the players’ list of GOG versions that fall short of other stores' + (d.players.updated ? ' (updated ' + d.players.updated + ')' : '') + '. Hover a result for details, or ', external(d.players.url, 'open the list ↗'), '.')
+  drmNote(results, d.drm)
   $('#resultsBlock').hidden = false
  } catch (e) {
   if (e.name === 'AbortError') return

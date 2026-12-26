@@ -6,8 +6,14 @@ Settings for a hosted copy (all optional; the defaults are the local app at http
   GOG_REPLAY_ORIGIN  the public address, e.g. https://gog.example.org: exports are accepted from it too
   GOG_REPLAY_GOG_CONNECTIONS  most requests to GOG at once, for every visitor together (default 8)
   GOG_REPLAY_CATALOG, GOG_REPLAY_PLAYERS_LIST, GOG_REPLAY_EXTRAS  0 skips that daily copy (default 1)
+  GOG_REPLAY_COPY_HOURS  hours between copies of GOG's catalog (default 6, at least 1)
+  GOG_REPLAY_DATA    a writable folder: the price history (prices.sqlite) and the build scan (builds.sqlite) are kept
+                     there; unset, neither is kept
+  GOG_REPLAY_DRM     0 skips the forum's DRM list and the build scan (default 1)
 """
 from encoder import encode
+from drm import BuildScan, ForumDrm
+from prices import Prices
 from store import Catalog, Extras, PlayersList, core, fetch_json, norm, public, stats
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
@@ -158,15 +164,28 @@ def catalog(game_id):
 
 # GOG's store catalog, copied daily, for /find (the Search page)
 store = Catalog(gog_open)
+store.every = max(1.0, float(os.environ.get('GOG_REPLAY_COPY_HOURS') or 6)) * 3600
+# Price history: every price change, arrival and removal seen by the copies, when a data folder is given
+price_history = None
+if os.environ.get('GOG_REPLAY_DATA'):
+    price_history = Prices(os.path.join(os.environ['GOG_REPLAY_DATA'], 'prices.sqlite'))
+    store.listeners.append(price_history.record)
+# DRM: the forum's list (weekly), and with a data folder the files from other stores in each game's build (a slow crawl)
+forum_drm = ForumDrm(gog_open, store)
+build_scan = BuildScan(gog_open, store, os.path.join(os.environ['GOG_REPLAY_DATA'], 'builds.sqlite')) \
+    if os.environ.get('GOG_REPLAY_DATA') else None
 # The players' list of GOG versions that lag behind other stores, copied daily, for flags in Search (one game or a list)
 players_list = PlayersList(gog_open)
 # Figures from GOG beyond the catalog (DLC count, bestsellers, Dreamlist, languages, countries), for Stats only
 extras = Extras(gog_open, store)
 
 def flagged(item):
-    """A catalog product as the site shows it, with the players' list issues for that game."""
+    """A catalog product as the site shows it, with the players' list issues for that game, and its DRM: what the
+    forum's list reports, and the files from other stores in its build (None: not scanned yet, or no data folder)."""
     out = public(item)
-    out['issues'] = players_list.issues(item['key'] if 'key' in item else norm(item.get('title','')))
+    key = item['key'] if 'key' in item else norm(item.get('title',''))
+    out['issues'] = players_list.issues(key)
+    out['drm'] = dict(reported=forum_drm.reported(key), files=build_scan.files(item) if build_scan else None)
     return out
 
 ranking_cache = {}
@@ -339,10 +358,20 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(url.query).get('q',[''])[0][:100]
             try:
                 data = dict(store.status(), players=players_list.status(),
+                            drm=dict(forum_drm.status(), **(build_scan.status() if build_scan else {})),
                             results=[flagged(dict(r, key=norm(r['title']))) for r in store.search(query)])
             except (OSError,ValueError,KeyError,TypeError,json.JSONDecodeError):
                 code, data = 502, dict(store.status(), error='GOG’s catalog could not be read. Try again soon.')
             body, mime = json.dumps(data).encode(), 'application/json'
+        elif path=='pricehistory':
+            game_id = parse_qs(url.query).get('id',[''])[0]
+            if not re.fullmatch('[0-9]{1,16}', game_id):
+                return self.send_error(400)
+            if not price_history:
+                code, data = 404, dict(error='This server keeps no price history.')
+            else:
+                data = price_history.history(game_id)
+            body, mime = json.dumps(data, separators=(',',':')).encode(), 'application/json'
         elif path=='versions':
             ids = parse_qs(url.query).get('ids',[''])[0].split(',')
             if len(ids)>24 or not all(re.fullmatch('[0-9]{1,16}',i) for i in ids):
@@ -420,4 +449,8 @@ if __name__=='__main__':
         players_list.start()
     if os.environ.get('GOG_REPLAY_CATALOG','1')!='0' and os.environ.get('GOG_REPLAY_EXTRAS','1')!='0':
         extras.start()
+    if os.environ.get('GOG_REPLAY_CATALOG','1')!='0' and os.environ.get('GOG_REPLAY_DRM','1')!='0':
+        forum_drm.start()
+        if build_scan:
+            build_scan.start()
     ThreadingHTTPServer((bind,port),Handler).serve_forever()

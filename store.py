@@ -148,6 +148,8 @@ class Catalog:
         self.opener = opener          # opener(url, timeout, headers=None) -> context manager with the response
         self.items, self.updated, self.progress, self.error = [], 0, '', ''
         self.languages, self.total, self.requests = {}, 0, 0
+        self.every = DAY              # time between copies (the server sets it from GOG_REPLAY_COPY_HOURS)
+        self.listeners = []           # called with the items after each complete copy (the price history)
 
     def page(self, n, **extra):
         self.requests += 1
@@ -206,6 +208,11 @@ class Catalog:
         self.index(list(items.values()))
         self.updated, self.progress, self.error = time.time(), '', ''
         print(f'catalog: {len(items)} products in {self.requests} requests', file=sys.stderr, flush=True)
+        for listener in self.listeners:
+            try:
+                listener(self.items)
+            except Exception as e:    # a listener's failure must not cost the copy
+                print(f'catalog listener: {type(e).__name__}: {e}', file=sys.stderr, flush=True)
 
     def index(self, items):
         """Lookups for matching lists: by title without edition words, and by word."""
@@ -220,7 +227,7 @@ class Catalog:
         while True:
             try:
                 self.refresh()
-                wait = DAY
+                wait = self.every
             except Exception as e:    # keep the old copy and try again later
                 self.error, wait = type(e).__name__, RETRY
             time.sleep(wait)
