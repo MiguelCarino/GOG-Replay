@@ -520,3 +520,4 @@ body.listMode .forGame,body:not(.listMode) .forList{display:none!important}
 /* Compare: what each store gets right and wrong, above the details */
 .stores tr.verdict td{font-weight:500}
 .stores tr.verdict+tr:not(.verdict)>*{border-top:2px solid #ffffff2e}
+.stores td a{display:inline;color:#deb8ff;padding:0;background:none;border:0}
